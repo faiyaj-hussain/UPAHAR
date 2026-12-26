@@ -1,0 +1,6 @@
+{
+  "name": "UPAHAR",
+  "description": "Hyperlocal free-gifting Android community app for giving and receiving usable items nearby with privacy-first mutual contact consent.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

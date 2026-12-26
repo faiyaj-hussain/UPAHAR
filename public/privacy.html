@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UPAHAR — Privacy Policy</title>
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --ink: #1C2621;
+      --muted: #52615A;
+      --accent: #1E6F4D;
+      --border: #E2E7E4;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header {
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      color: var(--accent);
+      font-size: 1.8rem;
+    }
+    h2 {
+      margin-top: 28px;
+      font-size: 1.15rem;
+      color: var(--ink);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    a { color: var(--accent); }
+    ul { padding-left: 20px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>UPAHAR Privacy Policy</h1>
+      <p class="meta">Effective Date: 2026 &middot; Local Free Gifting Community (Android)</p>
+    </header>
+    <div class="card">
+      <p>UPAHAR is a free neighborhood gifting app designed around privacy and mutual consent. This policy explains what data we collect, how it is protected, and how you can delete your account and data.</p>
+
+      <h2>1. Data We Collect</h2>
+      <ul>
+        <li><strong>Account Information:</strong> When you sign in with Google, we store your display name, profile photo URL, and Firebase account identifier. Your email address is not shown on public profiles or public gift listings.</li>
+        <li><strong>Optional Private Phone Number:</strong> You may optionally add a phone number and preferred contact method (WhatsApp, phone call, or SMS). This is stored in a restricted private collection (<code>privateContacts</code>) that only you can read or edit directly.</li>
+        <li><strong>Approximate Location:</strong> Listings and your optional discovery area store only a coarsened neighborhood label and coordinates rounded to 2 decimal places (approximately 1.1 km precision). Exact street addresses and precise GPS coordinates are never stored in Firestore.</li>
+        <li><strong>Gift Listings &amp; Photos:</strong> Photos you choose via the Android Photo Picker are re-encoded and compressed on-device before upload, stripping EXIF camera and GPS location metadata.</li>
+        <li><strong>Requests, Safety Reports &amp; Blocks:</strong> We store gift requests, optional request notes, safety reports, and user block lists to operate gifting workflows and protect members.</li>
+        <li><strong>Notifications:</strong> If you opt in, we store your Firebase Cloud Messaging (FCM) device token and notification preferences so we can deliver gift request, selection, and contact-sharing alerts. Push notifications never contain phone numbers or private contact details.</li>
+      </ul>
+
+      <h2>2. Mutual-Consent Contact Sharing</h2>
+      <p>Phone numbers are never displayed on public profiles or listings. When a gift owner selects a recipient, the item is reserved for 72 hours. Only after <strong>both</strong> the gift owner and the selected recipient independently grant consent does our backend authorize each party to view the other's phone number for that specific active reservation. If either party revokes consent, blocks the other user, cancels, or the reservation expires, access is immediately revoked.</p>
+
+      <h2>3. No Ads, No Data Selling</h2>
+      <p>UPAHAR contains no third-party advertising SDKs and does not sell or rent your personal data.</p>
+
+      <h2>4. Data Security &amp; Retention</h2>
+      <p>All data is encrypted in transit (HTTPS/TLS) and stored in Google Firebase (Firestore &amp; Cloud Storage) under strict server-enforced access rules. Safety reports and minimal anonymized account deletion audit records may be retained to prevent abuse and comply with legal obligations.</p>
+
+      <h2>5. Account &amp; Data Deletion</h2>
+      <p>You can permanently delete your account at any time inside the app via <strong>Profile &rarr; Help &amp; Safety &rarr; Delete account</strong>. For full details on what is deleted and how to request deletion on the web, visit our <a href="/account-deletion.html">Account Deletion Guide</a>.</p>
+
+      <h2>6. Contact</h2>
+      <p>For privacy questions or data deletion requests, contact the UPAHAR team through the support email listed on our Google Play store listing.</p>
+    </div>
+  </main>
+</body>
+</html>

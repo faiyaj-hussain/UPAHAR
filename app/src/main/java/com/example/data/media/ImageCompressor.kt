@@ -1,0 +1,158 @@
+package com.example.data.media
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import android.net.Uri
+import androidx.core.graphics.scale
+import com.example.core.AppConfig
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * Compresses selected listing photos on-device before Firebase Storage upload:
+ * - Reads EXIF orientation and normalizes pixels upright
+ * - Downscales to max edge <= 1080 px (PRD F3)
+ * - Re-encodes to fresh JPEG bytes (strips all camera EXIF metadata including GPS tags)
+ * - Enforces <= 5 MB maximum upload size
+ */
+@Singleton
+class ImageCompressor @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+    data class CompressedImage(
+        val bytes: ByteArray,
+        val mimeType: String = "image/jpeg",
+        val width: Int,
+        val height: Int,
+    )
+
+    suspend fun compress(uri: Uri): Result<CompressedImage> = withContext(Dispatchers.IO) {
+        try {
+            val exifOrientation = readExifOrientation(uri)
+
+            val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOptions)
+            } ?: return@withContext Result.failure(IllegalArgumentException("Unable to read selected image."))
+
+            val srcWidth = boundsOptions.outWidth
+            val srcHeight = boundsOptions.outHeight
+            if (srcWidth <= 0 || srcHeight <= 0) {
+                return@withContext Result.failure(IllegalArgumentException("Unsupported or corrupted image file."))
+            }
+
+            val sampleSize = calculateInSampleSize(srcWidth, srcHeight, AppConfig.MAX_PHOTO_EDGE_PX)
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+
+            val sampled = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOptions)
+            } ?: return@withContext Result.failure(IllegalArgumentException("Failed to decode selected image."))
+
+            val scaled = scaleDownIfNeeded(sampled, AppConfig.MAX_PHOTO_EDGE_PX)
+            if (scaled !== sampled) {
+                sampled.recycle()
+            }
+
+            val oriented = applyExifOrientation(scaled, exifOrientation)
+            if (oriented !== scaled) {
+                scaled.recycle()
+            }
+
+            val finalWidth = oriented.width
+            val finalHeight = oriented.height
+            var quality = 82
+            var bytes: ByteArray
+
+            try {
+                do {
+                    val out = ByteArrayOutputStream()
+                    oriented.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                    bytes = out.toByteArray()
+                    quality -= 12
+                } while (bytes.size > AppConfig.MAX_PHOTO_BYTES && quality >= 40)
+            } finally {
+                oriented.recycle()
+            }
+
+            if (bytes.isEmpty() || bytes.size > AppConfig.MAX_PHOTO_BYTES) {
+                return@withContext Result.failure(
+                    IllegalStateException("Image exceeds maximum 5 MB upload limit after compression.")
+                )
+            }
+
+            Result.success(
+                CompressedImage(
+                    bytes = bytes,
+                    mimeType = "image/jpeg",
+                    width = finalWidth,
+                    height = finalHeight,
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun readExifOrientation(uri: Uri): Int {
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL,
+                )
+            } ?: ExifInterface.ORIENTATION_NORMAL
+        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+    }
+
+    private fun applyExifOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270f)
+                matrix.postScale(-1f, 1f)
+            }
+            else -> return bitmap
+        }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }
+
+    private fun calculateInSampleSize(width: Int, height: Int, maxEdge: Int): Int {
+        var inSampleSize = 1
+        var longest = max(width, height)
+        while (longest / 2 >= maxEdge) {
+            inSampleSize *= 2
+            longest /= 2
+        }
+        return inSampleSize
+    }
+
+    private fun scaleDownIfNeeded(bitmap: Bitmap, maxEdge: Int): Bitmap {
+        val longest = max(bitmap.width, bitmap.height)
+        if (longest <= maxEdge) return bitmap
+        val scale = maxEdge.toFloat() / longest.toFloat()
+        val targetWidth = max(1, (bitmap.width * scale).roundToInt())
+        val targetHeight = max(1, (bitmap.height * scale).roundToInt())
+        return bitmap.scale(targetWidth, targetHeight)
+    }
+}

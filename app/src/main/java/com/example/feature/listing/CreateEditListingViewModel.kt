@@ -1,0 +1,373 @@
+package com.example.feature.listing
+
+import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.example.R
+import com.example.core.AppConfig
+import com.example.core.UserFacingError
+import com.example.core.mapThrowableToUserError
+import com.example.data.location.LocationProvider
+import com.example.data.preferences.AreaPreset
+import com.example.data.preferences.DiscoveryPreferencesDataStore
+import com.example.domain.model.GiftCategory
+import com.example.domain.model.ItemCondition
+import com.example.domain.model.ListingPhotoInput
+import com.example.domain.model.PhotoUploadProgress
+import com.example.domain.model.SaveListingDraft
+import com.example.domain.repository.AuthRepository
+import com.example.domain.repository.CategoryRepository
+import com.example.domain.repository.ItemRepository
+import com.example.domain.repository.ProfileRepository
+import com.example.navigation.UpaharRoute
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class CreateEditListingUiState(
+    val editingItemId: String? = null,
+    val isLoadingExisting: Boolean = false,
+    val title: String = "",
+    val description: String = "",
+    val categoryId: String = "books",
+    val condition: ItemCondition = ItemCondition.GOOD,
+    val areaLabel: String = "",
+    val latitudeApprox: Double? = null,
+    val longitudeApprox: Double? = null,
+    val photos: List<ListingPhotoInput> = emptyList(),
+    val titleError: Boolean = false,
+    val descriptionError: Boolean = false,
+    val photosError: Boolean = false,
+    val areaError: Boolean = false,
+    val isSubmitting: Boolean = false,
+    val uploadProgress: PhotoUploadProgress? = null,
+    val submissionError: UserFacingError? = null,
+    val uploadErrorBanner: Boolean = false,
+    val showAreaSheet: Boolean = false,
+    val isLocating: Boolean = false,
+    @param:StringRes val locationErrorRes: Int? = null,
+) {
+    val isEditMode: Boolean
+        get() = editingItemId != null
+    val remainingPhotoSlots: Int
+        get() = (AppConfig.MAX_LISTING_PHOTOS - photos.size).coerceAtLeast(0)
+}
+
+sealed interface CreateEditListingEvent {
+    data class Saved(val itemId: String, val isEdit: Boolean) : CreateEditListingEvent
+}
+
+@HiltViewModel
+class CreateEditListingViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val authRepository: AuthRepository,
+    private val profileRepository: ProfileRepository,
+    private val itemRepository: ItemRepository,
+    categoryRepository: CategoryRepository,
+    private val discoveryPreferencesDataStore: DiscoveryPreferencesDataStore,
+    private val locationProvider: LocationProvider,
+) : ViewModel() {
+
+    private val route = savedStateHandle.toRoute<UpaharRoute.CreateEditListing>()
+    private val editingItemId: String? = route.itemId
+
+    private var originalPhotoUrls: List<String> = emptyList()
+
+    private val _uiState = MutableStateFlow(
+        CreateEditListingUiState(
+            editingItemId = editingItemId,
+            isLoadingExisting = editingItemId != null,
+        )
+    )
+    val uiState: StateFlow<CreateEditListingUiState> = _uiState.asStateFlow()
+
+    private val _events = MutableSharedFlow<CreateEditListingEvent>()
+    val events: SharedFlow<CreateEditListingEvent> = _events.asSharedFlow()
+
+    val categories: StateFlow<List<GiftCategory>> = categoryRepository.observeActiveCategories()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = GiftCategory.DefaultCatalog,
+        )
+
+    init {
+        viewModelScope.launch {
+            if (editingItemId != null) {
+                val existing = itemRepository.observeItem(editingItemId).firstOrNull()
+                if (existing != null) {
+                    originalPhotoUrls = existing.photoUrls
+                    _uiState.update {
+                        it.copy(
+                            isLoadingExisting = false,
+                            title = existing.title,
+                            description = existing.description,
+                            categoryId = existing.categoryId,
+                            condition = existing.condition,
+                            areaLabel = existing.areaLabel,
+                            latitudeApprox = existing.latitudeApprox,
+                            longitudeApprox = existing.longitudeApprox,
+                            photos = existing.photoUrls.map { url -> ListingPhotoInput.ExistingUrl(url) },
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingExisting = false,
+                            submissionError = UserFacingError.UNEXPECTED,
+                        )
+                    }
+                }
+            } else {
+                val prefs = discoveryPreferencesDataStore.preferences.firstOrNull()
+                if (prefs != null && prefs.hasCoordinates && prefs.areaLabel.isNotBlank()) {
+                    _uiState.update {
+                        it.copy(
+                            areaLabel = prefs.areaLabel,
+                            latitudeApprox = prefs.latitudeApprox,
+                            longitudeApprox = prefs.longitudeApprox,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun onTitleChange(value: String) {
+        _uiState.update { it.copy(title = value, titleError = false, submissionError = null) }
+    }
+
+    fun onDescriptionChange(value: String) {
+        _uiState.update { it.copy(description = value, descriptionError = false, submissionError = null) }
+    }
+
+    fun onCategorySelect(categoryId: String) {
+        _uiState.update { it.copy(categoryId = categoryId, submissionError = null) }
+    }
+
+    fun onConditionSelect(condition: ItemCondition) {
+        _uiState.update { it.copy(condition = condition, submissionError = null) }
+    }
+
+    fun onPhotosPicked(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        _uiState.update { state ->
+            val existingSet = state.photos.mapNotNull { (it as? ListingPhotoInput.LocalUri)?.uriString }.toSet()
+            val additions = uris
+                .map { it.toString() }
+                .filterNot { it in existingSet }
+                .take(state.remainingPhotoSlots)
+                .map { ListingPhotoInput.LocalUri(it) }
+            state.copy(
+                photos = state.photos + additions,
+                photosError = false,
+                uploadErrorBanner = false,
+                submissionError = null,
+            )
+        }
+    }
+
+    fun onRemovePhoto(index: Int) {
+        _uiState.update { state ->
+            if (index !in state.photos.indices) return@update state
+            val next = state.photos.toMutableList().apply { removeAt(index) }
+            state.copy(photos = next, photosError = false)
+        }
+    }
+
+    fun openAreaSheet() {
+        _uiState.update { it.copy(showAreaSheet = true, locationErrorRes = null) }
+    }
+
+    fun dismissAreaSheet() {
+        _uiState.update { it.copy(showAreaSheet = false, locationErrorRes = null) }
+    }
+
+    fun selectAreaPreset(preset: AreaPreset) {
+        _uiState.update {
+            it.copy(
+                showAreaSheet = false,
+                areaLabel = preset.label,
+                latitudeApprox = preset.latitudeApprox,
+                longitudeApprox = preset.longitudeApprox,
+                areaError = false,
+                locationErrorRes = null,
+            )
+        }
+        viewModelScope.launch {
+            discoveryPreferencesDataStore.updateArea(
+                areaLabel = preset.label,
+                latitude = preset.latitudeApprox,
+                longitude = preset.longitudeApprox,
+            )
+        }
+    }
+
+    fun onLocationPermissionDenied() {
+        _uiState.update {
+            it.copy(
+                isLocating = false,
+                locationErrorRes = R.string.area_picker_permission_denied,
+            )
+        }
+    }
+
+    fun fetchCurrentApproximateLocation() {
+        if (_uiState.value.isLocating) return
+        _uiState.update { it.copy(isLocating = true, locationErrorRes = null) }
+        viewModelScope.launch {
+            locationProvider.fetchApproximateLocation().fold(
+                onSuccess = { fix ->
+                    _uiState.update {
+                        it.copy(
+                            isLocating = false,
+                            showAreaSheet = false,
+                            areaLabel = fix.areaLabel,
+                            latitudeApprox = fix.latitudeApprox,
+                            longitudeApprox = fix.longitudeApprox,
+                            areaError = false,
+                            locationErrorRes = null,
+                        )
+                    }
+                    discoveryPreferencesDataStore.updateArea(
+                        areaLabel = fix.areaLabel,
+                        latitude = fix.latitudeApprox,
+                        longitude = fix.longitudeApprox,
+                    )
+                },
+                onFailure = {
+                    _uiState.update {
+                        it.copy(
+                            isLocating = false,
+                            locationErrorRes = R.string.area_picker_location_failed,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun submitListing() {
+        val state = _uiState.value
+        if (state.isSubmitting) return
+
+        val trimmedTitle = state.title.trim()
+        val trimmedDesc = state.description.trim()
+        val trimmedArea = state.areaLabel.trim()
+
+        val titleError = trimmedTitle.length !in AppConfig.LISTING_TITLE_MIN_LENGTH..AppConfig.LISTING_TITLE_MAX_LENGTH
+        val descriptionError = trimmedDesc.length !in AppConfig.LISTING_DESCRIPTION_MIN_LENGTH..AppConfig.LISTING_DESCRIPTION_MAX_LENGTH
+        val photosError = state.photos.size !in AppConfig.MIN_LISTING_PHOTOS..AppConfig.MAX_LISTING_PHOTOS
+        val areaError = trimmedArea.length !in AppConfig.LISTING_AREA_MIN_LENGTH..AppConfig.LISTING_AREA_MAX_LENGTH ||
+            state.latitudeApprox == null ||
+            state.longitudeApprox == null
+
+        if (titleError || descriptionError || photosError || areaError) {
+            _uiState.update {
+                it.copy(
+                    titleError = titleError,
+                    descriptionError = descriptionError,
+                    photosError = photosError,
+                    areaError = areaError,
+                    submissionError = null,
+                    uploadErrorBanner = false,
+                )
+            }
+            return
+        }
+
+        val currentUser = authRepository.currentUser ?: return
+        _uiState.update {
+            it.copy(
+                isSubmitting = true,
+                uploadProgress = null,
+                submissionError = null,
+                uploadErrorBanner = false,
+            )
+        }
+
+        val draft = SaveListingDraft(
+            title = trimmedTitle,
+            description = trimmedDesc,
+            categoryId = state.categoryId,
+            condition = state.condition,
+            areaLabel = trimmedArea,
+            latitudeApprox = state.latitudeApprox,
+            longitudeApprox = state.longitudeApprox,
+            photos = state.photos,
+        )
+
+        viewModelScope.launch {
+            val publicProfile = profileRepository.observePublicProfile(currentUser.uid).firstOrNull()
+            val ownerName = publicProfile?.displayName
+                ?: currentUser.displayName?.takeIf { it.isNotBlank() }
+                ?: "UPAHAR Neighbor"
+            val ownerPhotoUrl = publicProfile?.photoUrl ?: currentUser.photoUrl
+
+            val onProgress: (PhotoUploadProgress) -> Unit = { progress ->
+                _uiState.update { it.copy(uploadProgress = progress) }
+            }
+
+            if (editingItemId == null) {
+                itemRepository.createListing(
+                    draft = draft,
+                    ownerName = ownerName,
+                    ownerPhotoUrl = ownerPhotoUrl,
+                    onUploadProgress = onProgress,
+                ).fold(
+                    onSuccess = { newItemId ->
+                        _uiState.update { it.copy(isSubmitting = false, uploadProgress = null) }
+                        _events.emit(CreateEditListingEvent.Saved(itemId = newItemId, isEdit = false))
+                    },
+                    onFailure = { error ->
+                        handleSubmitFailure(error)
+                    },
+                )
+            } else {
+                itemRepository.updateListing(
+                    itemId = editingItemId,
+                    draft = draft,
+                    existingPhotoUrls = originalPhotoUrls,
+                    ownerName = ownerName,
+                    ownerPhotoUrl = ownerPhotoUrl,
+                    onUploadProgress = onProgress,
+                ).fold(
+                    onSuccess = {
+                        _uiState.update { it.copy(isSubmitting = false, uploadProgress = null) }
+                        _events.emit(CreateEditListingEvent.Saved(itemId = editingItemId, isEdit = true))
+                    },
+                    onFailure = { error ->
+                        handleSubmitFailure(error)
+                    },
+                )
+            }
+        }
+    }
+
+    private fun handleSubmitFailure(error: Throwable) {
+        val isStorageError = error.javaClass.name.contains("Storage", ignoreCase = true) ||
+            (error.message?.contains("storage", ignoreCase = true) == true) ||
+            (error.message?.contains("image", ignoreCase = true) == true)
+        _uiState.update {
+            it.copy(
+                isSubmitting = false,
+                uploadProgress = null,
+                uploadErrorBanner = isStorageError,
+                submissionError = if (isStorageError) null else mapThrowableToUserError(error),
+            )
+        }
+    }
+}

@@ -1,0 +1,464 @@
+<resources>
+    <string name="app_name">UPAHAR</string>
+    <string name="brand_logo_content_description">UPAHAR logo. Give freely. Receive meaningfully.</string>
+
+    <!-- Onboarding & Authentication -->
+    <string name="onboarding_headline">Give what you no longer need.</string>
+    <string name="onboarding_subtitle">Find useful gifts shared by people nearby.</string>
+    <string name="onboarding_value_free_title">Free to give</string>
+    <string name="onboarding_value_free_desc">No prices, payments, or selling.</string>
+    <string name="onboarding_value_local_title">Nearby community</string>
+    <string name="onboarding_value_local_desc">Browse gifts by approximate distance.</string>
+    <string name="onboarding_value_consent_title">Contact shared with consent</string>
+    <string name="onboarding_value_consent_desc">Your phone stays private until both agree.</string>
+    <string name="action_continue_with_google">Continue with Google</string>
+    <string name="onboarding_legal_notice">By continuing, you agree to our Terms of Use and Privacy Policy.</string>
+    <string name="legal_terms_title">Terms of Use</string>
+    <string name="legal_privacy_title">Privacy Policy</string>
+    <string name="legal_terms_body">UPAHAR is a free local gifting community. Selling, asking for payment, delivery fees, or trades is strictly prohibited. Item owners choose one recipient and arrange pickup responsibly. UPAHAR does not guarantee item condition or inspect handoffs.</string>
+    <string name="legal_privacy_body">Your email address, private phone number, and exact home address are never shown on public profiles or public listings. Contact details are stored separately and shared only for a selected request after both people independently consent. Once revealed, the other person may copy or save your number outside UPAHAR.</string>
+    <string name="auth_error_generic">Unable to sign in right now. Please check your connection and try again.</string>
+    <string name="auth_error_missing_config">Google Sign-In configuration is missing. Please verify Firebase setup.</string>
+    <string name="auth_loading_message">Checking your session…</string>
+
+    <!-- Bottom Navigation & Common Actions -->
+    <string name="nav_home">Home</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_profile">Profile</string>
+    <string name="action_back">Navigate back</string>
+    <string name="action_close">Close</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save changes</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_change">Change</string>
+    <string name="action_clear">Clear</string>
+
+    <!-- Item Conditions (5 PRD Options) -->
+    <string name="condition_new">New</string>
+    <string name="condition_like_new">Like new</string>
+    <string name="condition_good">Good</string>
+    <string name="condition_fair">Fair</string>
+    <string name="condition_needs_repair">Needs repair</string>
+
+    <!-- Item Statuses -->
+    <string name="status_available">Available</string>
+    <string name="status_reserved">Reserved</string>
+    <string name="status_given">Given</string>
+    <string name="status_removed">Removed</string>
+
+    <!-- Home Discovery Feed (M2) -->
+    <string name="home_section_title">Gifts near you</string>
+    <string name="home_available_count">%1$d available</string>
+    <string name="home_radius_badge">Within %1$d km</string>
+    <string name="home_radius_entire_area">Entire area</string>
+    <string name="home_search_placeholder">Search gifts near you</string>
+    <string name="home_category_all">All</string>
+    <string name="home_fab_give">Give an item</string>
+    <string name="home_load_more">Load more gifts</string>
+    <string name="home_empty_title">No gifts found in this area yet</string>
+    <string name="home_empty_subtitle">Try widening your distance radius, clearing filters, or be the first neighbor to give an item.</string>
+    <string name="home_empty_filtered_title">No matching gifts found</string>
+    <string name="home_empty_filtered_subtitle">Adjust your search keywords, category, condition, or radius to see more nearby gifts.</string>
+    <string name="home_clear_filters">Reset filters</string>
+    <string name="home_location_banner_title">Set your approximate area</string>
+    <string name="home_location_banner_body">Choose a neighborhood or allow approximate location to see gifts ranked by distance.</string>
+    <string name="home_location_banner_cta">Choose area</string>
+    <string name="home_filter_button_cd">Open search and filters</string>
+    <string name="gift_photo_cd">Photo of %1$s</string>
+    <string name="gift_card_meta_with_distance">%1$s · %2$s</string>
+    <string name="gift_card_meta_area_only">%1$s · %2$s</string>
+
+    <!-- Area & Location Picker Sheet (M2) -->
+    <string name="area_picker_title">Approximate area</string>
+    <string name="area_picker_privacy_note">UPAHAR only stores a coarse neighborhood location (~1.1 km). Your exact home address is never saved or shared.</string>
+    <string name="area_picker_use_current">Use my approximate location</string>
+    <string name="area_picker_locating">Finding your approximate area…</string>
+    <string name="area_picker_permission_denied">Location permission was denied. You can pick any neighborhood below or browse the entire area instead.</string>
+    <string name="area_picker_location_failed">Could not detect location right now. Pick a neighborhood manually below.</string>
+    <string name="area_picker_radius_label">Search radius</string>
+    <string name="area_picker_presets_label">Or choose a community area</string>
+    <string name="area_picker_custom_label">General neighborhood or ward label</string>
+    <string name="area_picker_custom_hint">e.g. Hetauda Ward 4 (never enter street address)</string>
+    <string name="area_picker_apply_custom">Use this area</string>
+
+    <!-- Search & Filters Screen (M2) -->
+    <string name="search_filters_title">Search &amp; filters</string>
+    <string name="search_input_label">Search keywords</string>
+    <string name="search_input_hint">e.g. desk lamp, textbook, kettle</string>
+    <string name="search_token_note">Matches whole words and word prefixes in gift titles.</string>
+    <string name="filters_active_label">Active filters</string>
+    <string name="filters_radius_label">Distance radius</string>
+    <string name="filters_category_label">Category</string>
+    <string name="filters_condition_label">Condition</string>
+    <string name="filters_condition_any">Any condition</string>
+    <string name="filters_sort_label">Sort by</string>
+    <string name="filters_sort_nearest">Nearest first</string>
+    <string name="filters_sort_recent">Most recent</string>
+    <string name="filters_apply_button">Show matching gifts</string>
+
+    <!-- Create / Edit Listing Screen (M2) -->
+    <string name="create_listing_title">Give an item</string>
+    <string name="edit_listing_title">Edit gift</string>
+    <string name="listing_photos_label">Photos (1–5) *</string>
+    <string name="listing_photos_count">%1$d of 5 added</string>
+    <string name="listing_add_photo">Add photo</string>
+    <string name="listing_remove_photo_cd">Remove photo</string>
+    <string name="listing_photos_error">Add between 1 and 5 photos of the item.</string>
+    <string name="listing_title_label">Title *</string>
+    <string name="listing_title_hint">e.g. Stainless steel electric kettle (1.5L)</string>
+    <string name="listing_title_error">Enter a title between 3 and 80 characters.</string>
+    <string name="listing_category_label">Category *</string>
+    <string name="listing_condition_label">Condition *</string>
+    <string name="listing_description_label">Description *</string>
+    <string name="listing_description_hint">Describe condition, dimensions, or anything useful for a neighbor.</string>
+    <string name="listing_description_error">Enter a description between 10 and 1,000 characters.</string>
+    <string name="listing_area_title">Approximate area *</string>
+    <string name="listing_area_placeholder">Tap Change to set approximate neighborhood</string>
+    <string name="listing_area_privacy_sub">%1$s · Exact address stays private</string>
+    <string name="listing_area_error">Choose an approximate area so nearby neighbors can discover this gift.</string>
+    <string name="listing_free_reminder" formatted="false">All items on UPAHAR are 100% free. Do not include prices or payment requests.</string>
+    <string name="listing_publish_button">Publish gift</string>
+    <string name="listing_save_button">Save changes</string>
+    <string name="listing_uploading_progress">Uploading photo %1$d of %2$d…</string>
+    <string name="listing_saving_progress">Publishing your gift…</string>
+    <string name="listing_published_snackbar">Your gift is now live for nearby neighbors.</string>
+    <string name="listing_updated_snackbar">Gift listing updated.</string>
+    <string name="listing_removed_snackbar">Gift listing removed from nearby discovery.</string>
+    <string name="listing_upload_error">Could not upload one or more photos. Please check your connection or Firebase Storage setup and try again.</string>
+
+    <!-- Gift Details Screen (M2) -->
+    <string name="gift_detail_title">Gift details</string>
+    <string name="gift_detail_about_title">About this gift</string>
+    <string name="gift_detail_condition_prefix">Condition: %1$s</string>
+    <string name="gift_detail_category_prefix">Category: %1$s</string>
+    <string name="gift_detail_neighbor_badge">Neighbor</string>
+    <string name="gift_detail_owner_badge">Your gift</string>
+    <string name="gift_detail_gifts_shared">%1$d gifts shared</string>
+    <string name="gift_detail_privacy_banner">Exact pickup spot and contact details are shared only after the owner selects a recipient and both people give consent.</string>
+    <string name="gift_detail_not_found_title">Gift not found</string>
+    <string name="gift_detail_not_found_subtitle">This listing may have been removed or is no longer available.</string>
+    <string name="gift_detail_action_edit">Edit gift</string>
+    <string name="gift_detail_action_remove">Remove listing</string>
+    <string name="gift_detail_remove_dialog_title">Remove this gift listing?</string>
+    <string name="gift_detail_remove_dialog_body">It will immediately disappear from nearby discovery. Removed listings cannot be restored.</string>
+    <string name="gift_detail_remove_confirm">Remove gift</string>
+    <string name="gift_detail_unavailable_notice">This gift is currently %1$s and cannot be requested.</string>
+    <string name="gift_detail_photo_counter">%1$d / %2$d</string>
+
+    <!-- Activity Tab -->
+    <string name="activity_title">Activity</string>
+    <string name="activity_tab_my_gifts">My gifts</string>
+    <string name="activity_tab_my_requests">My requests</string>
+    <string name="activity_my_gifts_empty_title">You have not shared a gift yet</string>
+    <string name="activity_my_gifts_empty_subtitle">Tap Give an item on Home to share something useful with a nearby neighbor.</string>
+    <string name="activity_view_details">View details</string>
+
+    <!-- Profile Screen -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_badge_public_private">Public &amp; Private</string>
+    <string name="profile_section_public">Public profile</string>
+    <string name="profile_action_edit">Edit</string>
+    <string name="profile_area_not_set">Neighborhood not set yet</string>
+    <string name="profile_stats_summary">%1$d given · %2$d received</string>
+    <string name="profile_member_since">Member since %1$s</string>
+    <string name="profile_status_suspended_banner">Your account is currently suspended. Protected actions are disabled.</string>
+    <string name="profile_avatar_cd">Profile photo of %1$s</string>
+
+    <!-- Private Contact Settings Card & Screen -->
+    <string name="profile_section_private_contact">Private contact settings</string>
+    <string name="profile_badge_private">Private</string>
+    <string name="profile_contact_method_label">Preferred method</string>
+    <string name="profile_contact_phone_label">Phone number</string>
+    <string name="profile_contact_not_configured">Not added yet (optional until contact exchange)</string>
+    <string name="profile_contact_privacy_note">Never shown on public profiles or listings. Shared only after both you and the other person give consent for a selected gift.</string>
+    <string name="profile_action_update_contact">Update contact settings</string>
+    <string name="profile_action_add_contact">Add private contact</string>
+    <string name="profile_menu_help_safety">Help and safety</string>
+    <string name="profile_action_sign_out">Sign out</string>
+    <string name="profile_sign_out_title">Sign out of UPAHAR?</string>
+    <string name="profile_sign_out_message">You can sign back in with your Google account anytime.</string>
+
+    <!-- Edit Public Profile Screen -->
+    <string name="edit_profile_title">Edit public profile</string>
+    <string name="edit_profile_name_label">Display name</string>
+    <string name="edit_profile_name_hint">How neighbors will see your name</string>
+    <string name="edit_profile_area_label">General neighborhood or ward</string>
+    <string name="edit_profile_area_hint">e.g. Hetauda Ward 4 (never enter street address)</string>
+    <string name="edit_profile_area_privacy_helper">Use a broad neighborhood or ward label only. Never include your exact home address.</string>
+    <string name="edit_profile_name_error">Enter a display name between 2 and 60 characters.</string>
+    <string name="edit_profile_area_error">Area label must be 80 characters or fewer.</string>
+    <string name="edit_profile_saved">Public profile updated.</string>
+
+    <!-- Update Private Contact Screen -->
+    <string name="contact_settings_title">Private contact settings</string>
+    <string name="contact_settings_disclosure_title">How your contact stays private</string>
+    <string name="contact_settings_disclosure_body">Your phone number is stored separately from your public profile and listings. It is shared only for a specific selected request after both you and the other person consent. Once revealed, the other person may copy or save it outside UPAHAR.</string>
+    <string name="contact_settings_phone_label">Phone number (E.164 or Nepal mobile)</string>
+    <string name="contact_settings_phone_hint">+977 98XXXXXXXX</string>
+    <string name="contact_settings_phone_helper">Nepal 10-digit numbers (98/97/96…) are automatically formatted to +977. International E.164 numbers are also supported.</string>
+    <string name="contact_settings_method_label">Preferred pickup contact method</string>
+    <string name="contact_method_whatsapp">WhatsApp</string>
+    <string name="contact_method_call">Phone call</string>
+    <string name="contact_method_sms">SMS</string>
+    <string name="contact_settings_save_button">Save private contact</string>
+    <string name="contact_settings_remove_button">Remove saved phone number</string>
+    <string name="contact_settings_remove_title">Remove private phone number?</string>
+    <string name="contact_settings_remove_message">You can still browse and request gifts, but you will need to add a contact number before completing a mutual contact exchange.</string>
+    <string name="contact_settings_saved">Private contact settings saved.</string>
+    <string name="contact_settings_removed">Private contact number removed.</string>
+    <string name="contact_phone_error_invalid">Enter a valid Nepal (+977) or international E.164 phone number.</string>
+
+    <!-- Help & Safety Screen -->
+    <string name="help_safety_title">Help and safety</string>
+    <string name="help_free_title">Free gifting only</string>
+    <string name="help_free_body">Every item on UPAHAR is given freely. Never ask for money, delivery fees, or trades.</string>
+    <string name="help_privacy_title">Privacy &amp; contact sharing</string>
+    <string name="help_privacy_body">Your phone number and exact address are never shown on public profiles or listings. Contact details unlock only after the owner selects a recipient and both people consent.</string>
+    <string name="help_handoff_title">Safe neighborhood handoffs</string>
+    <string name="help_handoff_tip_1">Meet in well-lit public spots or building lobbies during daytime.</string>
+    <string name="help_handoff_tip_2">Inspect items at pickup; UPAHAR does not verify item condition.</string>
+
+    <!-- Error Messages -->
+    <string name="error_network">Network unavailable. Please check your connection and try again.</string>
+    <string name="error_permission_denied">You do not have permission to perform this action.</string>
+    <string name="error_conflict_state">This gift or request has already changed. Refresh to see the latest status.</string>
+    <string name="error_backend_unavailable">This action requires UPAHAR Cloud Functions to be deployed on the Firebase project. Please deploy functions via Firebase CLI and try again.</string>
+    <string name="error_unexpected">Something went wrong. Please try again.</string>
+
+    <!-- M3 Request Status Labels -->
+    <string name="request_status_pending">Request pending</string>
+    <string name="request_status_selected">Selected</string>
+    <string name="request_status_declined">Declined</string>
+    <string name="request_status_cancelled">Cancelled</string>
+    <string name="request_status_completed">Completed</string>
+    <string name="request_status_expired">Expired</string>
+
+    <!-- M3 Request Gift Screen -->
+    <string name="request_gift_title">Request this gift</string>
+    <string name="request_gift_shared_by">Shared by %1$s · %2$s</string>
+    <string name="request_gift_note_label">Short note *</string>
+    <string name="request_gift_note_hint">Share why you need this gift or when you could pick it up nearby.</string>
+    <string name="request_gift_note_privacy">Do not include your phone number or exact home address in the note.</string>
+    <string name="request_gift_note_error_short">Please write at least 10 characters so the owner knows how you will use this gift.</string>
+    <string name="request_gift_note_error_long">Keep your note under 300 characters.</string>
+    <string name="request_gift_how_title">How selection works</string>
+    <string name="request_gift_how_body">%1$s reviews all requests and chooses one recipient. Contact details are only shared if you are selected and both of you consent.</string>
+    <string name="request_gift_submit_button">Send request</string>
+    <string name="request_gift_sent_snackbar">Request sent. You can track its status in Activity.</string>
+    <string name="request_gift_already_requested">You have already requested this gift.</string>
+    <string name="request_gift_unavailable">This gift is no longer available to request.</string>
+
+    <!-- M3 Gift Details Request Actions -->
+    <string name="gift_detail_request_button">Request this gift</string>
+    <string name="gift_detail_review_requests_button">Review requests (%1$d)</string>
+    <string name="gift_detail_manage_reservation_button">Manage reservation</string>
+    <string name="gift_detail_confirm_handoff_button">Confirm handoff</string>
+    <string name="gift_detail_your_request_status">Your request: %1$s</string>
+    <string name="gift_detail_cancel_request_button">Cancel request</string>
+    <string name="gift_detail_selected_banner">You were selected for this gift! Confirm contact sharing to coordinate pickup.</string>
+    <string name="gift_detail_reservation_expires">Reservation: %1$s</string>
+    <string name="gift_detail_reservation_expired_pending">Reservation window elapsed — awaiting automatic release.</string>
+
+    <!-- M3 Requests Received & Selection Screen -->
+    <string name="requests_received_title">Requests received</string>
+    <string name="requests_received_count_single">1 neighbor requested</string>
+    <string name="requests_received_count_plural">%1$d neighbors requested</string>
+    <string name="requests_received_policy_notice">Selecting one recipient reserves this gift for %1$d hours and automatically declines other pending requests.</string>
+    <string name="requests_received_select_button">Select recipient</string>
+    <string name="requests_received_decline_button">Decline</string>
+    <string name="requests_received_release_button">Release reservation</string>
+    <string name="requests_received_empty_title">No requests yet</string>
+    <string name="requests_received_empty_subtitle">When neighbors nearby request this gift, their notes will appear here for you to review.</string>
+    <string name="requests_received_selected_header">Selected recipient</string>
+    <string name="requests_received_other_header">Past requests</string>
+    <string name="requests_received_contact_m4_note">Open contact sharing to give mutual consent and coordinate pickup, then confirm handoff after meeting.</string>
+    <string name="requests_received_just_now">Just now</string>
+    <string name="requests_received_minutes_ago">%1$dm ago</string>
+    <string name="requests_received_hours_ago">%1$dh ago</string>
+    <string name="requests_received_days_ago">%1$dd ago</string>
+
+    <!-- M3 Confirmation Dialogs & Feedback -->
+    <string name="dialog_select_title">Select %1$s as recipient?</string>
+    <string name="dialog_select_message">This reserves your gift for %1$d hours and automatically declines all other pending requests. Contact details stay private until both of you consent.</string>
+    <string name="dialog_select_confirm">Select recipient</string>
+    <string name="dialog_decline_title">Decline %1$s\'s request?</string>
+    <string name="dialog_decline_message">This request will be marked declined and your gift will stay available for other neighbors.</string>
+    <string name="dialog_decline_confirm">Decline</string>
+    <string name="dialog_release_title">Release this reservation?</string>
+    <string name="dialog_release_message">The selected request will be cancelled and your gift will become available again for nearby neighbors.</string>
+    <string name="dialog_release_confirm">Release reservation</string>
+    <string name="dialog_cancel_pending_title">Cancel your request?</string>
+    <string name="dialog_cancel_pending_message">Your request will be withdrawn and the owner will no longer see it as pending.</string>
+    <string name="dialog_cancel_selected_title">Cancel selected request?</string>
+    <string name="dialog_cancel_selected_message">Cancelling releases this reservation so the gift becomes available again for another neighbor.</string>
+    <string name="dialog_cancel_confirm">Cancel request</string>
+    <string name="dialog_handoff_title">Confirm gift handoff?</string>
+    <string name="dialog_handoff_message">Only confirm after the gift has been handed over. This permanently marks the gift as Given and updates community counters.</string>
+    <string name="dialog_handoff_confirm">Confirm handoff</string>
+
+    <string name="snackbar_recipient_selected">Recipient selected. Gift reserved for %1$d hours.</string>
+    <string name="snackbar_request_declined">Request declined.</string>
+    <string name="snackbar_reservation_released">Reservation released. Gift is available again.</string>
+    <string name="snackbar_request_cancelled">Request cancelled.</string>
+    <string name="snackbar_handoff_completed">Handoff confirmed! Thank you for sharing freely.</string>
+
+    <!-- M3 Activity Screen -->
+    <string name="activity_requests_count_single">1 pending request</string>
+    <string name="activity_requests_count_plural">%1$d pending requests</string>
+    <string name="activity_no_requests_yet">No requests yet</string>
+    <string name="activity_selected_recipient_line">Selected: %1$s</string>
+    <string name="activity_review_requests">Review requests</string>
+    <string name="activity_manage_reservation">Manage reservation</string>
+    <string name="activity_my_requests_empty_title">No requests yet</string>
+    <string name="activity_my_requests_empty_subtitle">Explore nearby gifts on Home and send a short note when you find something useful.</string>
+    <string name="activity_my_requests_explore_cta">Explore nearby gifts</string>
+    <string name="activity_request_waiting_owner">Waiting for the owner to review requests.</string>
+    <string name="activity_request_selected_note">You were selected! Confirm contact sharing to arrange pickup.</string>
+    <string name="activity_request_declined_note">The owner chose another neighbor or declined this request.</string>
+    <string name="activity_request_cancelled_note">This request was cancelled.</string>
+    <string name="activity_request_expired_note">The reservation window expired before handoff.</string>
+    <string name="activity_request_completed_note">Gift handoff completed!</string>
+
+    <!-- M4 Contact Exchange & Mutual Consent -->
+    <string name="contact_exchange_title">Contact sharing</string>
+    <string name="contact_exchange_cta_confirm">Confirm contact share</string>
+    <string name="contact_exchange_cta_open">Contact sharing</string>
+    <string name="contact_exchange_cta_withdraw">Withdraw consent</string>
+    <string name="contact_exchange_status_not_started">Not started</string>
+    <string name="contact_exchange_status_waiting">Waiting for consent</string>
+    <string name="contact_exchange_status_ready">Ready to coordinate</string>
+    <string name="contact_exchange_status_closed">Closed</string>
+    <string name="contact_exchange_status_revoked">Revoked</string>
+    <string name="contact_exchange_consent_header">Mutual consent status</string>
+    <string name="contact_exchange_owner_role">Gift owner</string>
+    <string name="contact_exchange_recipient_role">Selected recipient</string>
+    <string name="contact_exchange_consented_badge">Confirmed</string>
+    <string name="contact_exchange_pending_badge">Pending</string>
+    <string name="contact_exchange_privacy_disclosure">Your private phone number stays hidden until both of you confirm. Once unlocked, contact details leave UPAHAR so you can coordinate pickup directly.</string>
+    <string name="contact_exchange_waiting_other">You have confirmed. Waiting for %1$s to confirm before numbers are unlocked.</string>
+    <string name="contact_exchange_waiting_self">Confirm below to unlock contact details with %1$s once both of you agree.</string>
+    <string name="contact_exchange_missing_contact_title">Add your private phone number first</string>
+    <string name="contact_exchange_missing_contact_body">UPAHAR never shares your number publicly. Add a private phone number in settings before confirming contact share.</string>
+    <string name="contact_exchange_add_contact_button">Add private contact</string>
+    <string name="contact_exchange_ready_title">Contact details unlocked</string>
+    <string name="contact_exchange_preferred_method">Prefers %1$s</string>
+    <string name="contact_exchange_action_whatsapp">WhatsApp</string>
+    <string name="contact_exchange_action_call">Call</string>
+    <string name="contact_exchange_action_sms">SMS</string>
+    <string name="contact_exchange_action_copy">Copy</string>
+    <string name="contact_exchange_whatsapp_prefill">Hi %1$s, reaching out from UPAHAR about the gift \"%2$s\".</string>
+    <string name="contact_exchange_copied_snackbar">Phone number copied to clipboard.</string>
+    <string name="contact_exchange_whatsapp_unavailable">WhatsApp is not available on this device. Try Call, SMS, or Copy instead.</string>
+    <string name="contact_exchange_dialer_unavailable">No phone app available on this device. Copy the number instead.</string>
+    <string name="contact_exchange_sms_unavailable">No messaging app available on this device. Copy the number instead.</string>
+    <string name="contact_exchange_safe_pickup_title">Safe pickup reminder</string>
+    <string name="contact_exchange_safe_pickup_body" formatted="false">Meet in a public, well-lit spot during daytime. Every gift on UPAHAR is 100% free — never pay money or delivery fees.</string>
+    <string name="contact_exchange_closed_title">Contact sharing closed</string>
+    <string name="contact_exchange_closed_body">This contact share is closed because the gift was handed off, released, or expired.</string>
+    <string name="contact_exchange_revoked_title">Contact sharing unavailable</string>
+    <string name="contact_exchange_revoked_body">Contact sharing for this request was revoked and private details can no longer be accessed.</string>
+    <string name="contact_exchange_not_found_title">Contact share not available</string>
+    <string name="contact_exchange_not_found_body">This gift reservation may have been released or you may not be a participant.</string>
+    <string name="contact_exchange_loading_contact">Fetching authorized contact…</string>
+    <string name="contact_exchange_load_contact_error">Could not load contact details right now.</string>
+    <string name="contact_exchange_consent_confirmed_snackbar">Consent recorded. Waiting for the other neighbor.</string>
+    <string name="contact_exchange_consent_ready_snackbar">Both confirmed! Contact details are now unlocked.</string>
+    <string name="contact_exchange_consent_withdrawn_snackbar">Your consent was withdrawn.</string>
+    <string name="dialog_withdraw_consent_title">Withdraw contact consent?</string>
+    <string name="dialog_withdraw_consent_message">Your private phone number will stay hidden unless you confirm again before the reservation ends.</string>
+    <string name="dialog_withdraw_consent_confirm">Withdraw consent</string>
+
+    <!-- M4 Notifications & Preferences -->
+    <string name="notification_channel_name">Gift &amp; pickup updates</string>
+    <string name="notification_channel_description">Updates for gift requests, recipient selections, contact consent, and handoffs.</string>
+    <string name="notification_default_body">Open UPAHAR to view your latest gift update.</string>
+    <string name="notifications_settings_title">Notifications</string>
+    <string name="notifications_settings_subtitle">Control alerts for requests and contact sharing</string>
+    <string name="notifications_system_status_title">Device notifications</string>
+    <string name="notifications_system_enabled">Notifications are allowed on this device.</string>
+    <string name="notifications_system_disabled">Notifications are turned off on this device. Enable them to hear back quickly about pickups.</string>
+    <string name="notifications_enable_button">Allow notifications</string>
+    <string name="notifications_open_system_settings">Open system settings</string>
+    <string name="notifications_pref_requests_title">New gift requests</string>
+    <string name="notifications_pref_requests_subtitle">Alert me when a neighbor requests one of my gifts or responds to my request.</string>
+    <string name="notifications_pref_contact_title">Contact consent updates</string>
+    <string name="notifications_pref_contact_subtitle">Alert me when contact consent is confirmed, unlocked, or closed.</string>
+    <string name="notifications_privacy_note">UPAHAR never includes phone numbers or private contact details in notification text.</string>
+    <string name="notifications_saved_snackbar">Notification preferences saved.</string>
+    <string name="notifications_prompt_title">Stay updated on this gift?</string>
+    <string name="notifications_prompt_body">Allow notifications so you know right away when a neighbor responds or confirms contact sharing. No phone numbers ever appear in alerts.</string>
+    <string name="notifications_prompt_allow">Allow notifications</string>
+    <string name="notifications_prompt_not_now">Not now</string>
+
+    <!-- M5 Moderation, Report, Block & Account Deletion -->
+    <string name="safety_menu_cd">More safety options</string>
+    <string name="safety_action_report_listing">Report listing</string>
+    <string name="safety_action_report_neighbor">Report neighbor</string>
+    <string name="safety_action_block_neighbor">Block neighbor</string>
+
+    <string name="report_sheet_title_listing">Report this listing</string>
+    <string name="report_sheet_title_neighbor">Report this neighbor</string>
+    <string name="report_sheet_subtitle">Help keep UPAHAR free, safe, and respectful. Reports are reviewed privately and never shared with the person reported.</string>
+    <string name="report_sheet_reason_label">Why are you reporting this?</string>
+    <string name="report_reason_money">Asking for money or selling</string>
+    <string name="report_reason_prohibited">Prohibited or unsafe item</string>
+    <string name="report_reason_harassment">Harassment or safety concern</string>
+    <string name="report_reason_spam">Spam or fake listing</string>
+    <string name="report_reason_no_show">Misleading info or no-show</string>
+    <string name="report_reason_other">Other concern</string>
+    <string name="report_sheet_details_label">Additional details (optional)</string>
+    <string name="report_sheet_details_hint">Share brief context for our moderation review. Never include private phone numbers.</string>
+    <string name="report_sheet_details_error">Keep additional details under 500 characters.</string>
+    <string name="report_sheet_also_block">Also block %1$s</string>
+    <string name="report_sheet_also_block_generic">Also block this neighbor</string>
+    <string name="report_sheet_submit_button">Submit report</string>
+    <string name="snackbar_report_submitted">Report submitted. Thank you for helping keep UPAHAR safe.</string>
+
+    <string name="dialog_block_title">Block %1$s?</string>
+    <string name="dialog_block_title_generic">Block this neighbor?</string>
+    <string name="dialog_block_message">Their gifts will be hidden from your feed, any active requests between you will be cancelled, and active contact sharing will be revoked. You can unblock them later in Profile.</string>
+    <string name="dialog_block_confirm">Block neighbor</string>
+    <string name="snackbar_user_blocked">Neighbor blocked. Their listings are now hidden.</string>
+    <string name="gift_detail_owner_blocked_notice">You blocked this neighbor. Unblock them in Blocked neighbors to request their gifts.</string>
+    <string name="gift_detail_manage_blocked_button">Manage blocked neighbors</string>
+
+    <string name="blocked_users_title">Blocked neighbors</string>
+    <string name="blocked_users_subtitle">Blocked neighbors cannot exchange contact details with you, and their gifts are hidden from your feed.</string>
+    <string name="blocked_users_empty_title">No blocked neighbors</string>
+    <string name="blocked_users_empty_subtitle">If you ever block someone from a gift listing, request, or contact share, you can manage or unblock them here.</string>
+    <string name="blocked_users_unblock_button">Unblock</string>
+    <string name="blocked_users_fallback_name">Neighbor</string>
+    <string name="dialog_unblock_title">Unblock %1$s?</string>
+    <string name="dialog_unblock_message">Their available gifts will appear in your nearby feed again. Previously cancelled requests will remain cancelled.</string>
+    <string name="dialog_unblock_confirm">Unblock</string>
+    <string name="snackbar_user_unblocked">%1$s was unblocked.</string>
+
+    <string name="profile_menu_blocked_neighbors">Blocked neighbors</string>
+    <string name="profile_menu_blocked_neighbors_subtitle">Manage people you have blocked</string>
+    <string name="profile_action_delete_account">Delete account</string>
+    <string name="help_safety_tools_title">Safety &amp; account tools</string>
+    <string name="help_safety_blocked_row">Manage blocked neighbors</string>
+    <string name="help_safety_delete_row">Delete account &amp; personal data</string>
+
+    <string name="delete_account_title">Delete account</string>
+    <string name="delete_account_headline">Permanently delete your UPAHAR account?</string>
+    <string name="delete_account_intro">This action cannot be undone. Before you continue, review what happens to your data:</string>
+    <string name="delete_account_bullet_1">Your private phone number, device notification tokens, notification preferences, and blocked list are permanently deleted.</string>
+    <string name="delete_account_bullet_2">All active gift listings you shared are immediately removed from nearby discovery.</string>
+    <string name="delete_account_bullet_3">Open requests are cancelled, any held reservations are released back to owners, and active contact shares are closed.</string>
+    <string name="delete_account_bullet_4">Your profile is anonymized and your Google sign-in link is deleted from UPAHAR.</string>
+    <string name="delete_account_confirm_label">Type DELETE to confirm</string>
+    <string name="delete_account_confirm_hint">DELETE</string>
+    <string name="delete_account_confirm_helper">Enter DELETE in all capital letters to enable permanent account deletion.</string>
+    <string name="delete_account_cta">Permanently delete account</string>
+    <string name="delete_account_progress">Deleting your account and personal data…</string>
+    <string name="dialog_delete_account_title">Final confirmation</string>
+    <string name="dialog_delete_account_message">Your account, private contact details, and active gifts will be permanently deleted right away. Do you want to continue?</string>
+    <string name="dialog_delete_account_confirm">Delete permanently</string>
+    <string name="snackbar_account_deleted">Your UPAHAR account and personal data have been deleted.</string>
+    <string name="help_safety_legal_title">Policies &amp; legal</string>
+    <string name="help_safety_privacy_row">Privacy Policy</string>
+    <string name="help_safety_terms_row">Terms of Service</string>
+    <string name="legal_open_web_button">View full policy on web</string>
+</resources>

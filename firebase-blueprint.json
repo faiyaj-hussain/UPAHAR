@@ -1,0 +1,444 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public user profile for a UPAHAR community member. Contains zero PII (no email, phone number, or exact address).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name shown on listings and requests (2-60 chars)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional public avatar URL (<= 500 chars)."
+        },
+        "areaLabel": {
+          "type": "string",
+          "description": "General neighborhood, chowk, or ward label (0-80 chars, never exact street address)."
+        },
+        "givenCount": {
+          "type": "integer",
+          "description": "Server-maintained count of completed gifts given. Immutable by client."
+        },
+        "receivedCount": {
+          "type": "integer",
+          "description": "Server-maintained count of completed gifts received. Immutable by client."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended", "deletion_pending"],
+          "description": "Account lifecycle status. Client creates as active; immutable on client update."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp(). Immutable after creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on create and update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "areaLabel",
+        "givenCount",
+        "receivedCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateContact": {
+      "title": "PrivateContact",
+      "description": "Strictly isolated private contact settings for off-app pickup coordination. Never exposed publicly.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching the document ID."
+        },
+        "phoneE164": {
+          "type": "string",
+          "description": "Normalized E.164 phone number (e.g. +97798XXXXXXXX)."
+        },
+        "preferredMethod": {
+          "type": "string",
+          "enum": ["whatsapp", "call", "sms"],
+          "description": "Preferred off-app coordination channel."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "uid",
+        "phoneE164",
+        "preferredMethod",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Operator-managed gift category catalog.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display name of the category."
+        },
+        "iconKey": {
+          "type": "string",
+          "description": "Icon lookup key for client rendering."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Ascending display order."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether category is selectable for new listings."
+        }
+      },
+      "required": ["name", "iconKey", "sortOrder", "active"]
+    },
+    "GiftItem": {
+      "title": "GiftItem",
+      "description": "Free community gift listing with coarse approximate coordinates and geohash for radius discovery. Contains zero private contact or exact address data.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Snapshot of owner public display name (2-60 chars)."
+        },
+        "ownerPhotoUrl": {
+          "type": "string",
+          "description": "Optional snapshot of owner public avatar URL (<= 500 chars)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Listing title (3-80 chars)."
+        },
+        "titleLower": {
+          "type": "string",
+          "description": "Lowercase normalized title for case-insensitive matching."
+        },
+        "searchTokens": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Normalized lowercase keyword tokens (1-20 tokens)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Listing description (10-1000 chars)."
+        },
+        "categoryId": {
+          "type": "string",
+          "enum": ["books", "clothing", "electronics", "home_kitchen", "furniture", "toys_kids", "sports_outdoor", "other"],
+          "description": "Reference to active seeded category ID."
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["new", "like_new", "good", "fair", "needs_repair"],
+          "description": "Five-tier PRD item condition."
+        },
+        "areaLabel": {
+          "type": "string",
+          "description": "General neighborhood, chowk, or ward label (2-80 chars, never street address)."
+        },
+        "latitudeApprox": {
+          "type": "number",
+          "description": "Coarsened latitude (~3 decimal places, ~110 m precision)."
+        },
+        "longitudeApprox": {
+          "type": "number",
+          "description": "Coarsened longitude (~3 decimal places, ~110 m precision)."
+        },
+        "geohash": {
+          "type": "string",
+          "description": "Lowercase base32 geohash derived from coarse coordinates for radius queries."
+        },
+        "photoUrls": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "1-5 uploaded Firebase Storage photo URLs."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "reserved", "given", "removed"],
+          "description": "Listing lifecycle status. Client creates as available; client may only soft-remove."
+        },
+        "selectedRequestId": {
+          "type": "string",
+          "description": "Server-controlled selected request ID (M3)."
+        },
+        "selectedRecipientId": {
+          "type": "string",
+          "description": "Server-controlled selected recipient UID (M3)."
+        },
+        "reservationExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-controlled reservation expiry timestamp (M3)."
+        },
+        "requestCount": {
+          "type": "integer",
+          "description": "Server-maintained incoming request counter. Immutable by client."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp(). Immutable after creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "title",
+        "titleLower",
+        "searchTokens",
+        "description",
+        "categoryId",
+        "condition",
+        "areaLabel",
+        "latitudeApprox",
+        "longitudeApprox",
+        "geohash",
+        "photoUrls",
+        "status",
+        "requestCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GiftRequest": {
+      "title": "GiftRequest",
+      "description": "Deterministic request record ({itemId}_{requesterId}) for an available gift listing. Contains zero private phone numbers or exact addresses.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "description": "Target listing ID."
+        },
+        "itemTitle": {
+          "type": "string",
+          "description": "Snapshot of listing title (3-80 chars)."
+        },
+        "itemPhotoUrl": {
+          "type": "string",
+          "description": "Optional snapshot of primary listing thumbnail URL (<= 1024 chars)."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Listing owner Firebase Auth UID."
+        },
+        "requesterId": {
+          "type": "string",
+          "description": "Requester Firebase Auth UID."
+        },
+        "requesterName": {
+          "type": "string",
+          "description": "Snapshot of requester public display name (2-60 chars)."
+        },
+        "requesterPhotoUrl": {
+          "type": "string",
+          "description": "Optional snapshot of requester public avatar URL (<= 500 chars)."
+        },
+        "message": {
+          "type": "string",
+          "description": "Required short note explaining need/pickup availability (10-300 chars)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "selected", "declined", "cancelled", "completed", "expired"],
+          "description": "Request lifecycle status. Client creates as pending and may only cancel own pending request; server controls selected, declined, completed, expired, and selected-release transitions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp(). Immutable after creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "itemId",
+        "itemTitle",
+        "ownerId",
+        "requesterId",
+        "requesterName",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactShare": {
+      "title": "ContactShare",
+      "description": "Server-controlled mutual-consent contact exchange state for a single selected request ({requestId}). Never stores raw phone numbers.",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "itemPhotoUrl": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "requesterId": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "ownerConsent": { "type": "boolean" },
+        "requesterConsent": { "type": "boolean" },
+        "ownerHasContact": { "type": "boolean" },
+        "requesterHasContact": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": ["not_started", "waiting_for_consent", "ready", "closed", "revoked"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "readyAt": { "type": "string", "format": "date-time" },
+        "closedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestId",
+        "itemId",
+        "itemTitle",
+        "ownerId",
+        "ownerName",
+        "requesterId",
+        "requesterName",
+        "ownerConsent",
+        "requesterConsent",
+        "ownerHasContact",
+        "requesterHasContact",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeviceToken": {
+      "title": "DeviceToken",
+      "description": "Per-device FCM registration token scoped strictly to its signed-in owner.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "fcmToken": { "type": "string" },
+        "platform": { "type": "string", "enum": ["android"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "fcmToken", "platform", "updatedAt"]
+    },
+    "NotificationPreferences": {
+      "title": "NotificationPreferences",
+      "description": "Per-user push notification category preferences scoped strictly to the owner.",
+      "type": "object",
+      "properties": {
+        "newGiftRequestsEnabled": { "type": "boolean" },
+        "contactConsentUpdatesEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["newGiftRequestsEnabled", "contactConsentUpdatesEnabled", "updatedAt"]
+    },
+    "UserBlock": {
+      "title": "UserBlock",
+      "description": "Owner-scoped block entry preventing requests, contact sharing, notifications, and feed visibility between two users.",
+      "type": "object",
+      "properties": {
+        "blockedUid": { "type": "string" },
+        "blockedDisplayName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockedUid", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "Create-only user safety report for a listing or community member triaged by operators.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["item", "user"] },
+        "targetId": { "type": "string" },
+        "targetOwnerId": { "type": "string" },
+        "targetTitle": { "type": "string" },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "money_or_selling",
+            "prohibited_item",
+            "harassment_or_safety",
+            "spam_or_fake",
+            "no_show_or_misleading",
+            "other"
+          ]
+        },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "reviewed", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "targetId", "reason", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public community profiles indexed by Firebase Auth UID. Readable by authenticated users; owner may edit safe display fields only."
+    },
+    "/users/{uid}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/DeviceToken" },
+      "description": "Per-device FCM tokens strictly isolated to the signed-in owner; pruned on sign-out or invalid token."
+    },
+    "/users/{uid}/settings/notifications": {
+      "schema": { "$ref": "#/entities/NotificationPreferences" },
+      "description": "Per-user push notification category preferences strictly isolated to the signed-in owner."
+    },
+    "/users/{uid}/blocks/{blockedUid}": {
+      "schema": { "$ref": "#/entities/UserBlock" },
+      "description": "Owner-scoped list of blocked neighbors enforced bidirectionally in Rules and Cloud Functions."
+    },
+    "/privateContacts/{uid}": {
+      "schema": { "$ref": "#/entities/PrivateContact" },
+      "description": "Isolated private phone numbers indexed by Firebase Auth UID. Strictly owner-only in Firestore Rules; cross-party delivery runs exclusively through the getAuthorizedContact Cloud Function after mutual consent."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Operator-managed category catalog readable by authenticated users; client writes prohibited."
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/GiftItem" },
+      "description": "Free gift listings with coarse location & geohash. Readable by authenticated users; active owners may create, edit safe content, or soft-remove. Server controls reserved/given states and requestCount."
+    },
+    "/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/GiftRequest" },
+      "description": "Gift requests keyed deterministically by {itemId}_{requesterId}. Readable only by listing owner or requester. Active non-owners may create pending requests on available items and cancel own pending requests; privileged transitions run exclusively via Cloud Functions."
+    },
+    "/contactShares/{requestId}": {
+      "schema": { "$ref": "#/entities/ContactShare" },
+      "description": "Mutual-consent contact exchange state keyed by selected requestId. Readable only by owner or selected requester; all creates and updates run exclusively via Cloud Functions."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Create-only moderation reports submitted by active members for listing or user safety triage. Client reads, updates, and deletes are strictly denied."
+    }
+  }
+}
