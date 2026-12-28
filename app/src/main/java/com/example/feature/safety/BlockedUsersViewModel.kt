@@ -71,8 +71,11 @@ class BlockedUsersViewModel @Inject constructor(
             safetyRepository.observeBlockedUsers(uid)
                 .map<List<BlockedUser>, BlockedUsersUiState> { BlockedUsersUiState.Loaded(it) }
                 .catch { error ->
-                    if (error is CancellationException && error !is FirebaseFirestoreException) throw error
-                    emit(BlockedUsersUiState.Error(mapThrowableToUserError(error)))
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    emit(BlockedUsersUiState.Error(mapThrowableToUserError(firestoreError ?: error)))
                 }
         }
     }.stateIn(

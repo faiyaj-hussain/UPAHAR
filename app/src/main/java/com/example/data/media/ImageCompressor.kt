@@ -6,31 +6,45 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import androidx.core.graphics.scale
 import com.example.core.AppConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Compresses selected listing photos on-device before Firebase Storage upload:
+ * Compresses selected listing photos on-device before Supabase Storage upload:
  * - Reads EXIF orientation and normalizes pixels upright
  * - Downscales to max edge <= 1080 px (PRD F3)
- * - Re-encodes to fresh JPEG bytes (strips all camera EXIF metadata including GPS tags)
+ * - Re-encodes to fresh WebP bytes (strips all camera EXIF metadata including GPS tags)
  * - Enforces <= 5 MB maximum upload size
  */
 @Singleton
-class ImageCompressor @Inject constructor(
-    @ApplicationContext private val context: Context,
+class ImageCompressor internal constructor(
+    private val context: Context,
+    private val bitmapEncoder: (Bitmap, Bitmap.CompressFormat, Int, OutputStream) -> Boolean,
 ) {
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+    ) : this(
+        context = context,
+        bitmapEncoder = { bitmap, format, quality, out ->
+            bitmap.compress(format, quality, out)
+        },
+    )
+
     data class CompressedImage(
         val bytes: ByteArray,
-        val mimeType: String = "image/jpeg",
+        val mimeType: String = WEBP_MIME_TYPE,
+        val fileExtension: String = WEBP_EXTENSION,
         val width: Int,
         val height: Int,
     )
@@ -74,11 +88,17 @@ class ImageCompressor @Inject constructor(
             val finalHeight = oriented.height
             var quality = 82
             var bytes: ByteArray
+            val webpFormat = resolveWebpCompressFormat()
 
             try {
                 do {
                     val out = ByteArrayOutputStream()
-                    oriented.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                    val encoded = bitmapEncoder(oriented, webpFormat, quality, out)
+                    if (!encoded) {
+                        return@withContext Result.failure(
+                            IllegalStateException("Failed to encode image as WebP.")
+                        )
+                    }
                     bytes = out.toByteArray()
                     quality -= 12
                 } while (bytes.size > AppConfig.MAX_PHOTO_BYTES && quality >= 40)
@@ -95,13 +115,28 @@ class ImageCompressor @Inject constructor(
             Result.success(
                 CompressedImage(
                     bytes = bytes,
-                    mimeType = "image/jpeg",
+                    mimeType = WEBP_MIME_TYPE,
+                    fileExtension = WEBP_EXTENSION,
                     width = finalWidth,
                     height = finalHeight,
                 )
             )
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    companion object {
+        const val WEBP_MIME_TYPE = "image/webp"
+        const val WEBP_EXTENSION = "webp"
+
+        internal fun resolveWebpCompressFormat(sdkInt: Int = Build.VERSION.SDK_INT): Bitmap.CompressFormat {
+            return if (sdkInt >= Build.VERSION_CODES.R) {
+                Bitmap.CompressFormat.WEBP_LOSSY
+            } else {
+                @Suppress("DEPRECATION")
+                Bitmap.CompressFormat.WEBP
+            }
         }
     }
 

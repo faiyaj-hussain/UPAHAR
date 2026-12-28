@@ -1,5 +1,6 @@
 import { FieldValue, Firestore } from "firebase-admin/firestore";
 import { BatchOp, WorkflowError, commitInChunks, syncItemRequestCount } from "./requestWorkflows";
+import { StorageCleanupError, StorageCleanupResult } from "./storageCleanup";
 
 export interface BlockUserResult {
   blockedUid: string;
@@ -13,11 +14,12 @@ export interface DeleteAccountResult {
   cancelledRequestsCount: number;
   closedContactSharesCount: number;
   deletedStorageFilesCount: number;
+  storageBucket?: string;
   authDeleted: boolean;
 }
 
 export type AuthUserDeleter = (uid: string) => Promise<void>;
-export type StoragePrefixCleaner = (uid: string) => Promise<number>;
+export type StoragePrefixCleaner = (uid: string) => Promise<StorageCleanupResult | number>;
 
 function assertValidId(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(value)) {
@@ -399,23 +401,71 @@ export async function executeDeleteAccount(
     await syncItemRequestCount(db, itemId);
   }
 
-  // 4. Delete uploaded listing photos from Firebase Storage under items/{uid}/
+  // 4. Delete uploaded listing photos from the explicitly configured Firebase Storage bucket
+  //    BEFORE deleting Firebase Auth so partial failures can be safely retried while authenticated.
   let deletedStorageFilesCount = 0;
+  let storageBucket: string | undefined;
+  const auditRef = db.collection("accountDeletionLogs").doc(callerUid);
+
   if (storageCleaner) {
-    deletedStorageFilesCount = await storageCleaner(callerUid);
+    try {
+      const cleanupOut = await storageCleaner(callerUid);
+      if (typeof cleanupOut === "number") {
+        deletedStorageFilesCount = cleanupOut;
+      } else {
+        deletedStorageFilesCount = cleanupOut.deletedCount;
+        storageBucket = cleanupOut.bucketName;
+      }
+    } catch (err: unknown) {
+      const isStructured = err instanceof StorageCleanupError;
+      const partialDeleted = isStructured ? err.deletedCount : 0;
+      const failedCount = isStructured ? err.failedPaths.length : 1;
+      const failedBucket = isStructured ? err.bucketName : undefined;
+      console.error("Account deletion storage photo cleanup failed (retryable):", {
+        uid: callerUid,
+        bucketName: failedBucket ?? "unknown",
+        deletedCount: partialDeleted,
+        failedCount,
+        message: err instanceof Error ? err.message : "unknown",
+      });
+      await auditRef.set(
+        {
+          uid: callerUid,
+          removedItemsCount: FieldValue.increment(removedItemsCount),
+          cancelledRequestsCount: FieldValue.increment(cancelledRequestsCount),
+          closedContactSharesCount: FieldValue.increment(closedContactSharesCount),
+          deletedStorageFilesCount: FieldValue.increment(partialDeleted),
+          storageCleanupStatus: "partial_failure",
+          storageCleanupFailedCount: failedCount,
+          ...(failedBucket ? { storageCleanupBucket: failedBucket } : {}),
+          lastAttemptAt: serverNow,
+        },
+        { merge: true }
+      );
+      throw new WorkflowError(
+        "unavailable",
+        "Unable to finish removing uploaded photos right now. Please retry account deletion."
+      );
+    }
   }
 
-  // Non-PII audit log
-  await db.collection("accountDeletionLogs").doc(callerUid).set({
-    uid: callerUid,
-    removedItemsCount,
-    cancelledRequestsCount,
-    closedContactSharesCount,
-    deletedStorageFilesCount,
-    completedAt: serverNow,
-  });
+  // Non-PII audit log (merge + increment preserves cumulative counts across safe retries)
+  await auditRef.set(
+    {
+      uid: callerUid,
+      removedItemsCount: FieldValue.increment(removedItemsCount),
+      cancelledRequestsCount: FieldValue.increment(cancelledRequestsCount),
+      closedContactSharesCount: FieldValue.increment(closedContactSharesCount),
+      deletedStorageFilesCount: FieldValue.increment(deletedStorageFilesCount),
+      storageCleanupStatus: "completed",
+      storageCleanupFailedCount: 0,
+      ...(storageBucket ? { storageCleanupBucket: storageBucket } : {}),
+      completedAt: serverNow,
+    },
+    { merge: true }
+  );
 
-  // 5. Delete Firebase Auth account & revoke refresh tokens
+  // 5. Delete Firebase Auth account & revoke refresh tokens (idempotent on auth/user-not-found)
   let authDeleted = false;
   try {
     await authDeleter(callerUid);
@@ -435,6 +485,7 @@ export async function executeDeleteAccount(
     cancelledRequestsCount,
     closedContactSharesCount,
     deletedStorageFilesCount,
+    ...(storageBucket ? { storageBucket } : {}),
     authDeleted,
   };
 }

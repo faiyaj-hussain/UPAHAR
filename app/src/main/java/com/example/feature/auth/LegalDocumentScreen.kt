@@ -36,8 +36,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.AppConfig
 import com.example.core.ContactIntentLauncher
+import com.example.core.EnvironmentConfig
 import com.example.navigation.LegalDocType
 import com.example.ui.theme.UpaharDimens
 
@@ -58,8 +58,8 @@ fun LegalDocumentScreen(
         LegalDocType.PRIVACY -> stringResource(R.string.legal_privacy_body)
     }
     val webUrl = when (type) {
-        LegalDocType.TERMS -> AppConfig.TERMS_OF_SERVICE_URL
-        LegalDocType.PRIVACY -> AppConfig.PRIVACY_POLICY_URL
+        LegalDocType.TERMS -> EnvironmentConfig.termsOfServiceUrl
+        LegalDocType.PRIVACY -> EnvironmentConfig.privacyPolicyUrl
     }
 
     Scaffold(
@@ -126,20 +126,22 @@ fun LegalDocumentScreen(
                         modifier = Modifier.padding(UpaharDimens.Space20),
                     )
                 }
-                OutlinedButton(
-                    onClick = { ContactIntentLauncher.openWebUrl(context, webUrl) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
-                        .testTag("legal_open_web_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(UpaharDimens.Space8))
-                    Text(text = stringResource(R.string.legal_open_web_button))
+                if (webUrl != null) {
+                    OutlinedButton(
+                        onClick = { ContactIntentLauncher.openWebUrl(context, webUrl) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
+                            .testTag("legal_open_web_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(UpaharDimens.Space8))
+                        Text(text = stringResource(R.string.legal_open_web_button))
+                    }
                 }
             }
         }

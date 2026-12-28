@@ -71,4 +71,8 @@ sealed interface UpaharRoute {
 
     @Serializable
     data object DeleteAccount : UpaharRoute
+
+    // Temporary DEBUG-only developer utility route (never registered in release builds)
+    @Serializable
+    data object DebugTools : UpaharRoute
 }

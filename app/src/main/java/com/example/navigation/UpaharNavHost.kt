@@ -45,10 +45,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.BuildConfig
 import com.example.R
 import com.example.core.AppConfig
 import com.example.data.notifications.UpaharNotificationManager
 import com.example.domain.model.NotificationDeepLink
+import com.example.feature.debug.DebugToolsDestination
+import com.example.feature.debug.DebugToolsEntry
 import com.example.feature.activity.ActivityEvent
 import com.example.feature.activity.ActivityScreen
 import com.example.feature.activity.ActivityViewModel
@@ -692,6 +695,11 @@ fun AuthenticatedNavHost(
                         navController.navigate(UpaharRoute.DeleteAccount)
                     },
                     onSignOutConfirmed = onSignOut,
+                    onOpenDebugTools = {
+                        if (BuildConfig.DEBUG && DebugToolsEntry.isAvailable) {
+                            navController.navigate(UpaharRoute.DebugTools)
+                        }
+                    },
                 )
             }
 
@@ -753,6 +761,14 @@ fun AuthenticatedNavHost(
                     onNavigateBack = { navController.popBackStack() },
                     onAccountDeleted = onSignOut,
                 )
+            }
+
+            if (BuildConfig.DEBUG && DebugToolsEntry.isAvailable) {
+                composable<UpaharRoute.DebugTools> {
+                    DebugToolsDestination(
+                        onNavigateBack = { navController.popBackStack() },
+                    )
+                }
             }
         }
     }

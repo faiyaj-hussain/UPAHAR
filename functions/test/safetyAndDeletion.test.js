@@ -258,4 +258,88 @@ test("deleteMyAccount requires DELETE confirmation, purges PII & tokens, removes
   assert.equal(auditSnap.exists, true);
   assert.equal(auditSnap.data().removedItemsCount, 1);
   assert.equal(auditSnap.data().deletedStorageFilesCount, 2);
+  assert.equal(auditSnap.data().storageCleanupStatus, "completed");
+  assert.equal(auditSnap.data().storageCleanupFailedCount, 0);
 });
+
+test("deleteMyAccount does not swallow partial Storage failure, keeps Auth intact for retry, and succeeds idempotently on retry", async () => {
+  await seedSafetyScenario();
+  const { createExplicitBucketPhotoCleaner } = require("../lib/storageCleanup");
+
+  const remainingFiles = new Set([
+    "items/req1/item_rohan/photo_1.jpg",
+    "items/req1/item_rohan/photo_2.jpg",
+  ]);
+  let failSecondFileOnce = true;
+  const accessedBuckets = [];
+
+  const fakeStorage = {
+    bucket(name) {
+      accessedBuckets.push(name);
+      return {
+        async getFiles({ prefix }) {
+          const matched = [...remainingFiles]
+            .filter((p) => p.startsWith(prefix))
+            .map((filePath) => ({
+              name: filePath,
+              async delete() {
+                if (filePath.endsWith("photo_2.jpg") && failSecondFileOnce) {
+                  failSecondFileOnce = false;
+                  throw new Error("Simulated transient storage error");
+                }
+                remainingFiles.delete(filePath);
+              },
+            }));
+          return [matched];
+        },
+      };
+    },
+  };
+
+  const cleaner = createExplicitBucketPhotoCleaner(fakeStorage, "explicit-staging.firebasestorage.app");
+  const deletedAuthUids = [];
+  const authDeleter = async (uid) => {
+    deletedAuthUids.push(uid);
+  };
+
+  // Attempt 1: photo_1 succeeds, photo_2 fails transiently -> throws unavailable, Auth NOT deleted
+  await assert.rejects(
+    () => executeDeleteAccount(db, authDeleter, "req1", "DELETE", cleaner),
+    (err) => err.code === "unavailable"
+  );
+  assert.deepEqual(accessedBuckets, ["explicit-staging.firebasestorage.app"]);
+  assert.equal(deletedAuthUids.length, 0, "Auth must NOT be deleted when Storage cleanup partially fails");
+  assert.equal(remainingFiles.size, 1);
+
+  const partialAudit = (await db.collection("accountDeletionLogs").doc("req1").get()).data();
+  assert.equal(partialAudit.storageCleanupStatus, "partial_failure");
+  assert.equal(partialAudit.storageCleanupBucket, "explicit-staging.firebasestorage.app");
+  assert.equal(partialAudit.storageCleanupFailedCount, 1);
+  assert.equal(partialAudit.deletedStorageFilesCount, 1);
+
+  // Attempt 2 (retry): deletes remaining photo_2, marks audit completed with cumulative count = 2, deletes Auth
+  const retryRes = await executeDeleteAccount(db, authDeleter, "req1", "DELETE", cleaner);
+  assert.equal(retryRes.status, "deleted");
+  assert.equal(retryRes.deletedStorageFilesCount, 1);
+  assert.equal(retryRes.storageBucket, "explicit-staging.firebasestorage.app");
+  assert.equal(retryRes.authDeleted, true);
+  assert.equal(remainingFiles.size, 0);
+  assert.deepEqual(deletedAuthUids, ["req1"]);
+
+  const finalAudit = (await db.collection("accountDeletionLogs").doc("req1").get()).data();
+  assert.equal(finalAudit.storageCleanupStatus, "completed");
+  assert.equal(finalAudit.storageCleanupFailedCount, 0);
+  assert.equal(finalAudit.deletedStorageFilesCount, 2);
+
+  // Attempt 3 (idempotent repeat even if Auth already deleted): succeeds cleanly
+  const authAlreadyDeleted = async () => {
+    const err = new Error("not found");
+    err.code = "auth/user-not-found";
+    throw err;
+  };
+  const repeatRes = await executeDeleteAccount(db, authAlreadyDeleted, "req1", "DELETE", cleaner);
+  assert.equal(repeatRes.status, "deleted");
+  assert.equal(repeatRes.deletedStorageFilesCount, 0);
+  assert.equal(repeatRes.authDeleted, true);
+});
+

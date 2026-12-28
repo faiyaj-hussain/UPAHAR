@@ -50,7 +50,7 @@
     <!-- Home Discovery Feed (M2) -->
     <string name="home_section_title">Gifts near you</string>
     <string name="home_available_count">%1$d available</string>
-    <string name="home_radius_badge">Within %1$d km</string>
+    <string name="home_radius_badge">About %1$d km</string>
     <string name="home_radius_entire_area">Entire area</string>
     <string name="home_search_placeholder">Search gifts near you</string>
     <string name="home_category_all">All</string>
@@ -71,7 +71,7 @@
 
     <!-- Area & Location Picker Sheet (M2) -->
     <string name="area_picker_title">Approximate area</string>
-    <string name="area_picker_privacy_note">UPAHAR only stores a coarse neighborhood location (~1.1 km). Your exact home address is never saved or shared.</string>
+    <string name="area_picker_privacy_note">UPAHAR rounds locations to an approximate ~1.1 km neighborhood grid so your exact address is never saved or shared. Nearby search includes a neighborhood margin so close gifts are not missed.</string>
     <string name="area_picker_use_current">Use my approximate location</string>
     <string name="area_picker_locating">Finding your approximate area…</string>
     <string name="area_picker_permission_denied">Location permission was denied. You can pick any neighborhood below or browse the entire area instead.</string>

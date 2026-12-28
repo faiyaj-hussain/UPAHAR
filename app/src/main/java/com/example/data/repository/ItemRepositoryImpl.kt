@@ -131,8 +131,15 @@ class ItemRepositoryImpl @Inject constructor(
                     DiscoveredGiftItem(item = item, distanceKm = distance)
                 }
                 .filter { entry ->
-                    // Exact Haversine circular radius filter removes geohash corner false positives
-                    radiusKm == null || entry.distanceKm == null || entry.distanceKm <= radiusKm.toDouble()
+                    // Uncertainty-aware approximate radius filter avoids hiding nearby gifts across ~1.1 km grid lines
+                    radiusKm == null ||
+                        centerLat == null ||
+                        entry.distanceKm == null ||
+                        GeohashUtils.isWithinApproximateRadius(
+                            coarseDistanceKm = entry.distanceKm,
+                            requestedRadiusKm = radiusKm.toDouble(),
+                            centerLat = centerLat,
+                        )
                 }
                 .toList()
 
@@ -365,16 +372,31 @@ class ItemRepositoryImpl @Inject constructor(
     override suspend fun softRemoveListing(itemId: String): Result<Unit> {
         val docPath = "$ITEMS_COLLECTION/$itemId"
         return try {
-            requireUserId()
+            val ownerId = requireUserId()
             require(itemId.isNotBlank()) { "Item ID is required." }
-            db.collection(ITEMS_COLLECTION).document(itemId)
-                .update(
-                    mapOf(
-                        "status" to ItemStatus.REMOVED.wireValue,
-                        "updatedAt" to FieldValue.serverTimestamp(),
-                    )
+
+            val docRef = db.collection(ITEMS_COLLECTION).document(itemId)
+            val existingPhotoUrls = runCatching {
+                val snapshot = docRef.get().await()
+                val dto = snapshot.toObject(GiftItemDto::class.java)
+                if (dto != null && dto.ownerId == ownerId) {
+                    dto.photoUrls.filter { it.isNotBlank() }
+                } else {
+                    emptyList()
+                }
+            }.getOrDefault(emptyList())
+
+            docRef.update(
+                mapOf(
+                    "status" to ItemStatus.REMOVED.wireValue,
+                    "updatedAt" to FieldValue.serverTimestamp(),
                 )
-                .await()
+            ).await()
+
+            if (existingPhotoUrls.isNotEmpty()) {
+                storageDataSource.deleteByDownloadUrls(existingPhotoUrls)
+            }
+
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

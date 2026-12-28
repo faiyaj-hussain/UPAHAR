@@ -74,6 +74,7 @@ import com.example.ui.components.StatusChipTone
 import com.example.ui.components.UpaharButtonPrimary
 import com.example.ui.components.UpaharButtonSecondary
 import com.example.ui.components.UpaharConfirmDialog
+import com.example.ui.components.UpaharListingImage
 import com.example.ui.components.UpaharStatusChip
 import com.example.ui.components.chipIcon
 import com.example.ui.components.chipTone
@@ -289,10 +290,10 @@ fun GiftDetailScreen(
                                     state = pagerState,
                                     modifier = Modifier.fillMaxSize(),
                                 ) { page ->
-                                    AsyncImage(
+                                    UpaharListingImage(
                                         model = item.photoUrls[page],
                                         contentDescription = stringResource(R.string.gift_photo_cd, item.title),
-                                        contentScale = ContentScale.Crop,
+                                        placeholderIconSize = 48.dp,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }

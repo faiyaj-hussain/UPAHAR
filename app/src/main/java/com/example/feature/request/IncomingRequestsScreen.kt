@@ -50,8 +50,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.example.R
+import com.example.ui.components.UpaharListingImage
 import com.example.core.AppConfig
 import com.example.core.toStringRes
 import com.example.domain.model.GiftRequest
@@ -277,29 +277,14 @@ fun IncomingRequestsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
                                     modifier = Modifier.padding(UpaharDimens.Space12),
                                 ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
+                                    UpaharListingImage(
+                                        model = item.primaryPhotoUrl,
+                                        contentDescription = stringResource(R.string.gift_photo_cd, item.title),
+                                        placeholderIconSize = 24.dp,
                                         modifier = Modifier
                                             .size(64.dp)
-                                            .clip(UpaharShapes.small)
-                                            .background(SurfaceAlt),
-                                    ) {
-                                        if (item.primaryPhotoUrl != null) {
-                                            AsyncImage(
-                                                model = item.primaryPhotoUrl,
-                                                contentDescription = stringResource(R.string.gift_photo_cd, item.title),
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-                                        } else {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Inventory2,
-                                                contentDescription = null,
-                                                tint = InkMuted,
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                        }
-                                    }
+                                            .clip(UpaharShapes.small),
+                                    )
                                     Column(
                                         verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
                                         modifier = Modifier.weight(1f),

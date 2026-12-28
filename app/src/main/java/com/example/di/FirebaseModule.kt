@@ -1,10 +1,12 @@
 package com.example.di
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.R
+import com.example.core.EnvironmentConfig
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -30,6 +32,8 @@ private val Context.upaharDataStore: DataStore<Preferences> by preferencesDataSt
 @InstallIn(SingletonComponent::class)
 object FirebaseModule {
 
+    private const val TAG = "FirebaseModule"
+
     @Provides
     @Singleton
     fun provideFirebaseAuth(): FirebaseAuth = Firebase.auth
@@ -48,9 +52,24 @@ object FirebaseModule {
     @Singleton
     fun provideFirebaseStorage(): FirebaseStorage = Firebase.storage
 
+    /**
+     * Binds FirebaseFunctions explicitly to the canonical UPAHAR_FUNCTIONS_REGION configured in .env.
+     * Release builds fail fast if omitted; debug builds without .env log a warning and use SDK default.
+     */
     @Provides
     @Singleton
-    fun provideFirebaseFunctions(): FirebaseFunctions = Firebase.functions
+    fun provideFirebaseFunctions(): FirebaseFunctions {
+        val region = EnvironmentConfig.resolveFunctionsRegion()
+        return if (region != null) {
+            Firebase.functions(region)
+        } else {
+            Log.w(
+                TAG,
+                "UPAHAR_FUNCTIONS_REGION is not configured in .env (debug build). Set it before calling deployed Cloud Functions."
+            )
+            Firebase.functions
+        }
+    }
 
     @Provides
     @Singleton

@@ -43,7 +43,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.example.R
 import com.example.core.toStringRes
 import com.example.domain.model.GiftRequest
@@ -56,6 +55,7 @@ import com.example.ui.components.LoadingState
 import com.example.ui.components.UpaharButtonPrimary
 import com.example.ui.components.UpaharButtonSecondary
 import com.example.ui.components.UpaharConfirmDialog
+import com.example.ui.components.UpaharListingImage
 import com.example.ui.components.UpaharStatusChip
 import com.example.ui.components.chipIcon
 import com.example.ui.components.chipTone
@@ -539,27 +539,12 @@ private fun GiftThumbnail(
     photoUrl: String?,
     title: String,
 ) {
-    Box(
-        contentAlignment = Alignment.Center,
+    UpaharListingImage(
+        model = photoUrl,
+        contentDescription = stringResource(R.string.gift_photo_cd, title),
+        placeholderIconSize = 24.dp,
         modifier = Modifier
             .size(64.dp)
-            .clip(UpaharShapes.small)
-            .background(SurfaceAlt),
-    ) {
-        if (photoUrl != null) {
-            AsyncImage(
-                model = photoUrl,
-                contentDescription = stringResource(R.string.gift_photo_cd, title),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Outlined.Inventory2,
-                contentDescription = null,
-                tint = InkMuted,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-    }
+            .clip(UpaharShapes.small),
+    )
 }

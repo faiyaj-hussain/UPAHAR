@@ -7,7 +7,11 @@ import { setGlobalOptions } from "firebase-functions/v2";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { UPAHAR_DATABASE_ID, UPAHAR_FUNCTIONS_REGION } from "./config";
+import {
+  UPAHAR_DATABASE_ID,
+  UPAHAR_FUNCTIONS_REGION,
+  UPAHAR_STORAGE_BUCKET,
+} from "./config";
 import {
   executeGetAuthorizedContact,
   executeUpdateContactConsent,
@@ -31,6 +35,7 @@ import {
   executeBlockUser,
   executeDeleteAccount,
 } from "./safetyWorkflows";
+import { createExplicitBucketPhotoCleaner } from "./storageCleanup";
 
 setGlobalOptions({
   region: UPAHAR_FUNCTIONS_REGION,
@@ -42,22 +47,10 @@ const db = getFirestore(app, UPAHAR_DATABASE_ID);
 const authAdmin = getAuth(app);
 const storageAdmin = getStorage(app);
 const fcmSender = createFirebaseFcmSender(getMessaging(app));
-
-async function deleteUserListingPhotos(uid: string): Promise<number> {
-  try {
-    const bucket = storageAdmin.bucket();
-    const [files] = await bucket.getFiles({ prefix: `items/${uid}/` });
-    if (files.length === 0) return 0;
-    await Promise.allSettled(files.map((file) => file.delete({ ignoreNotFound: true })));
-    return files.length;
-  } catch (err) {
-    console.warn(
-      "Non-fatal Storage photo purge error during account deletion:",
-      err instanceof Error ? err.message : "unknown"
-    );
-    return 0;
-  }
-}
+const deleteUserListingPhotos = createExplicitBucketPhotoCleaner(
+  storageAdmin,
+  UPAHAR_STORAGE_BUCKET
+);
 
 function requireAuthUid(auth?: { uid?: string } | null): string {
   if (!auth?.uid) {

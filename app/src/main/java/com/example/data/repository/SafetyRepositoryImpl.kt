@@ -5,6 +5,8 @@ import com.example.core.AppConfig
 import com.example.core.OperationType
 import com.example.core.handleFirestoreError
 import com.example.data.dto.BlockedUserDto
+import com.example.data.dto.GiftItemDto
+import com.example.data.media.ListingStorageDataSource
 import com.example.domain.model.BlockedUser
 import com.example.domain.model.ReportDraft
 import com.example.domain.model.SafetyRules
@@ -31,6 +33,7 @@ class SafetyRepositoryImpl @Inject constructor(
     private val db: FirebaseFirestore,
     private val auth: FirebaseAuth,
     private val functions: FirebaseFunctions,
+    private val storageDataSource: ListingStorageDataSource,
 ) : SafetyRepository {
 
     private fun requireUserId(): String =
@@ -166,26 +169,42 @@ class SafetyRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteMyAccount(confirmationText: String): Result<Unit> {
-        return try {
+        val callerUid = try {
             requireUserId()
-            require(SafetyRules.isDeleteConfirmationValid(confirmationText)) {
-                "Please type DELETE to confirm."
-            }
-            functions.getHttpsCallable(FN_DELETE_MY_ACCOUNT)
-                .call(mapOf("confirmationText" to confirmationText.trim()))
-                .await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Cloud Function '$FN_DELETE_MY_ACCOUNT' failed: ${e.javaClass.simpleName}")
-            Result.failure(e)
+            return Result.failure(e)
+        }
+
+        return AccountDeletionCoordinator.execute(
+            callerUid = callerUid,
+            confirmationText = confirmationText,
+            fetchOwnerListingPhotoUrls = { uid ->
+                val snapshot = db.collection(ITEMS_COLLECTION)
+                    .whereEqualTo("ownerId", uid)
+                    .get()
+                    .await()
+                snapshot.documents.flatMap { doc ->
+                    doc.toObject(GiftItemDto::class.java)
+                        ?.photoUrls
+                        ?.filter { it.isNotBlank() }
+                        .orEmpty()
+                }
+            },
+            storageDataSource = storageDataSource,
+            invokeDeleteAccountBackend = { trimmedConfirmation ->
+                functions.getHttpsCallable(FN_DELETE_MY_ACCOUNT)
+                    .call(mapOf("confirmationText" to trimmedConfirmation))
+                    .await()
+            },
+        ).onFailure { error ->
+            Log.e(TAG, "Account deletion workflow failed: ${error.javaClass.simpleName}")
         }
     }
 
     private companion object {
         const val TAG = "SafetyRepository"
         const val USERS_COLLECTION = "users"
+        const val ITEMS_COLLECTION = "items"
         const val BLOCKS_SUBCOLLECTION = "blocks"
         const val REPORTS_COLLECTION = "reports"
         const val FN_BLOCK_USER = "blockUser"

@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.example.R
 import com.example.core.GeohashUtils
 import com.example.domain.model.DiscoveredGiftItem
@@ -137,30 +136,15 @@ fun UpaharGiftCard(
             .testTag("gift_card_${item.id}"),
     ) {
         Column {
-            Box(
-                contentAlignment = Alignment.Center,
+            UpaharListingImage(
+                model = item.primaryPhotoUrl,
+                contentDescription = stringResource(R.string.gift_photo_cd, item.title),
+                placeholderIconSize = 32.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(4f / 3f)
-                    .clip(UpaharShapes.medium)
-                    .background(SurfaceAlt),
-            ) {
-                if (item.primaryPhotoUrl != null) {
-                    AsyncImage(
-                        model = item.primaryPhotoUrl,
-                        contentDescription = stringResource(R.string.gift_photo_cd, item.title),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Inventory2,
-                        contentDescription = null,
-                        tint = InkMuted,
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
-            }
+                    .clip(UpaharShapes.medium),
+            )
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),

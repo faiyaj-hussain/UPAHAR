@@ -116,8 +116,11 @@ class IncomingRequestsViewModel @Inject constructor(
                     )
                 }
             }.catch { error ->
-                if (error is CancellationException && error !is FirebaseFirestoreException) throw error
-                emit(IncomingRequestsUiState.Error(mapThrowableToUserError(error)))
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                emit(IncomingRequestsUiState.Error(mapThrowableToUserError(firestoreError ?: error)))
             }
         }
     }.stateIn(

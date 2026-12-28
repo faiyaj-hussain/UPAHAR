@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Temporary DEBUG-only strings for Supabase Storage PoC (excluded from release builds) -->
+    <string name="profile_debug_tools_title">Debug tools (PoC only)</string>
+    <string name="profile_debug_tools_subtitle">Inspect Firebase ID token claims for local testing</string>
+    <string name="debug_tools_screen_title">Debug tools</string>
+    <string name="debug_only_badge">DEBUG ONLY</string>
+    <string name="debug_token_warning_title">Temporary account credential — do not share</string>
+    <string name="debug_token_warning_body">A Firebase ID token grants temporary access as your signed-in account. Never share it, post it in chat, or commit it. This debug utility never logs, saves, or uploads the token and will be removed after the Supabase PoC.</string>
+    <string name="debug_token_card_title">Firebase ID token claims</string>
+    <string name="debug_token_loading">Refreshing fresh Firebase ID token…</string>
+    <string name="debug_token_field_uid">Firebase UID</string>
+    <string name="debug_token_field_aud">Token audience (aud)</string>
+    <string name="debug_token_field_iss">Token issuer (iss)</string>
+    <string name="debug_token_field_role">Role claim</string>
+    <string name="debug_token_role_present">Present</string>
+    <string name="debug_token_role_present_value">Present (%1$s)</string>
+    <string name="debug_token_role_absent">Not present (role-less Firebase JWT)</string>
+    <string name="debug_token_value_unavailable">Unavailable</string>
+    <string name="debug_token_not_displayed_note">The raw token is kept only in temporary memory and is copied to the clipboard only when you tap Copy ID Token.</string>
+    <string name="debug_token_action_copy">Copy ID Token</string>
+    <string name="debug_token_action_refresh">Refresh fresh token</string>
+    <string name="debug_token_action_clear_clipboard">Clear clipboard</string>
+    <string name="debug_token_copied_snackbar">Fresh ID token copied to clipboard (marked sensitive). Clear clipboard when done.</string>
+    <string name="debug_token_copy_unavailable">No fresh ID token ready. Sign in and tap Refresh first.</string>
+    <string name="debug_clipboard_cleared_snackbar">Clipboard cleared.</string>
+    <string name="debug_token_error_signed_out">No signed-in Firebase user. Sign in with Google first, then retry.</string>
+    <string name="debug_token_error_refresh_failed">Failed to refresh Firebase ID token. Check your internet connection and try again.</string>
+    <string name="debug_token_error_parse_failed">Received a token, but could not parse its JWT claims locally.</string>
+</resources>

@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.example.BuildConfig
 import com.example.R
 import com.example.core.PhoneValidator
 import com.example.core.toStringRes
@@ -58,6 +59,8 @@ import com.example.domain.model.AccountStatus
 import com.example.domain.model.ContactMethod
 import com.example.domain.model.PrivateContact
 import com.example.domain.model.UserProfile
+import com.example.feature.debug.DebugToolsEntry
+import com.example.feature.debug.DebugToolsProfileSection
 import com.example.ui.components.ErrorState
 import com.example.ui.components.LoadingState
 import com.example.ui.components.StatusChipTone
@@ -80,6 +83,7 @@ fun ProfileScreen(
     onOpenDeleteAccount: () -> Unit,
     onSignOutConfirmed: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenDebugTools: () -> Unit = {},
 ) {
     var showSignOutDialog by remember { mutableStateOf(false) }
 
@@ -146,6 +150,7 @@ fun ProfileScreen(
                     onOpenHelpSafety = onOpenHelpSafety,
                     onOpenDeleteAccount = onOpenDeleteAccount,
                     onSignOutClick = { showSignOutDialog = true },
+                    onOpenDebugTools = onOpenDebugTools,
                 )
             }
         }
@@ -163,6 +168,7 @@ private fun ProfileLoadedContent(
     onOpenHelpSafety: () -> Unit,
     onOpenDeleteAccount: () -> Unit,
     onSignOutClick: () -> Unit,
+    onOpenDebugTools: () -> Unit,
 ) {
     Box(
         contentAlignment = Alignment.TopCenter,
@@ -320,6 +326,11 @@ private fun ProfileLoadedContent(
                         )
                     }
                 }
+            }
+
+            // Temporary DEBUG-only developer tools entry (compile-time no-op in release builds)
+            if (BuildConfig.DEBUG && DebugToolsEntry.isAvailable) {
+                DebugToolsProfileSection(onOpenDebugTools = onOpenDebugTools)
             }
 
             // 4. Sign out button

@@ -56,11 +56,18 @@ class DiscoveryPreferencesDataStore @Inject constructor(
 ) {
     val preferences: Flow<DiscoveryPreferences> = dataStore.data.map { prefs ->
         val rawRadius = prefs[KEY_RADIUS_KM] ?: AppConfig.DEFAULT_RADIUS_KM
+        val resolvedRadius = if (rawRadius <= 0) {
+            null
+        } else if (rawRadius in AppConfig.RADIUS_OPTIONS_KM) {
+            rawRadius
+        } else {
+            AppConfig.RADIUS_OPTIONS_KM.firstOrNull { it >= rawRadius } ?: AppConfig.DEFAULT_RADIUS_KM
+        }
         DiscoveryPreferences(
             areaLabel = prefs[KEY_AREA_LABEL].orEmpty(),
             latitudeApprox = prefs[KEY_LAT_APPROX],
             longitudeApprox = prefs[KEY_LNG_APPROX],
-            radiusKm = if (rawRadius <= 0) null else rawRadius,
+            radiusKm = resolvedRadius,
         )
     }
 

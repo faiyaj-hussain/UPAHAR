@@ -54,7 +54,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.example.R
 import com.example.core.AppConfig
 import com.example.core.toStringRes
@@ -65,6 +64,7 @@ import com.example.domain.model.ListingPhotoInput
 import com.example.ui.components.AreaPickerBottomSheet
 import com.example.ui.components.LoadingState
 import com.example.ui.components.UpaharButtonPrimary
+import com.example.ui.components.UpaharListingImage
 import com.example.ui.components.UpaharTextField
 import com.example.ui.components.labelRes
 import com.example.ui.theme.SoftGreen
@@ -266,10 +266,10 @@ fun CreateEditListingScreen(
                                     .clip(UpaharShapes.medium)
                                     .background(SurfaceAlt),
                             ) {
-                                AsyncImage(
+                                UpaharListingImage(
                                     model = model,
                                     contentDescription = stringResource(R.string.gift_photo_cd, uiState.title.ifBlank { "item" }),
-                                    contentScale = ContentScale.Crop,
+                                    placeholderIconSize = 24.dp,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                                 IconButton(

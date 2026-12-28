@@ -8,7 +8,8 @@ export class WorkflowError extends Error {
       | "permission-denied"
       | "invalid-argument"
       | "not-found"
-      | "failed-precondition",
+      | "failed-precondition"
+      | "unavailable",
     message: string
   ) {
     super(message);

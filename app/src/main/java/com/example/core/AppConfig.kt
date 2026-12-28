@@ -6,17 +6,17 @@ package com.example.core
  */
 object AppConfig {
     const val DEFAULT_RADIUS_KM: Int = 5
-    val RADIUS_OPTIONS_KM: List<Int> = listOf(1, 3, 5, 10, 20)
+    val RADIUS_OPTIONS_KM: List<Int> = listOf(3, 5, 10, 20)
 
     const val COORDINATE_COARSEN_DECIMALS: Int = 2
     const val GEOHASH_STORE_PRECISION: Int = 6
 
     const val RESERVATION_EXPIRY_HOURS: Int = 72
 
-    // Public legal & account deletion pages (hosted via Firebase Hosting public/ directory)
-    const val PRIVACY_POLICY_URL: String = "https://gen-lang-client-0520683513.web.app/privacy.html"
-    const val TERMS_OF_SERVICE_URL: String = "https://gen-lang-client-0520683513.web.app/terms.html"
-    const val ACCOUNT_DELETION_URL: String = "https://gen-lang-client-0520683513.web.app/account-deletion.html"
+    // Relative paths for hosted public legal & account deletion pages (base URL configured via EnvironmentConfig)
+    const val PRIVACY_POLICY_PATH: String = "privacy.html"
+    const val TERMS_OF_SERVICE_PATH: String = "terms.html"
+    const val ACCOUNT_DELETION_PATH: String = "account-deletion.html"
     const val DISPLAY_NAME_MIN_LENGTH: Int = 2
     const val DISPLAY_NAME_MAX_LENGTH: Int = 60
     const val AREA_LABEL_MAX_LENGTH: Int = 80
@@ -34,6 +34,7 @@ object AppConfig {
     const val MAX_LISTING_PHOTOS: Int = 5
     const val MAX_PHOTO_EDGE_PX: Int = 1080
     const val MAX_PHOTO_BYTES: Int = 5 * 1024 * 1024
+    const val SUPABASE_STORAGE_BUCKET: String = "upahar-gifts"
     const val MAX_SEARCH_TOKENS: Int = 20
     const val FEED_PAGE_SIZE: Int = 20
 }
