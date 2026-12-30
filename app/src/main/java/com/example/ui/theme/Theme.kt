@@ -5,17 +5,17 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Light-only UPAHAR theme with pure white card surfaces on Canvas (#F7F9F6)
-// and contrast-safe warm accents (never white small text on orange or yellow).
+// Light-only soft neo-brutalist UPAHAR theme with #111A14 ink outlines/text
+// and contrast-safe flat brand surfaces (no gradients, no blurred card shadows).
 private val UpaharLightColorScheme = lightColorScheme(
     primary = BrandGreen,
     onPrimary = SurfaceWhite,
     primaryContainer = SoftGreen,
     onPrimaryContainer = BrandGreenDark,
-    secondary = LeafGreen,
-    onSecondary = SurfaceWhite,
-    secondaryContainer = SoftGreen,
-    onSecondaryContainer = BrandGreenDark,
+    secondary = WarmYellow,
+    onSecondary = InkOnWarm,
+    secondaryContainer = SoftYellow,
+    onSecondaryContainer = Ink,
     tertiary = GiftOrange,
     onTertiary = InkOnWarm,
     tertiaryContainer = SoftOrange,
@@ -32,7 +32,7 @@ private val UpaharLightColorScheme = lightColorScheme(
     surfaceContainer = SurfaceWhite,
     surfaceContainerHigh = SurfaceAlt,
     surfaceContainerHighest = SurfaceAlt,
-    outline = Outline,
+    outline = BrutalBorder,
     outlineVariant = OutlineStrong,
     error = Error,
     onError = SurfaceWhite,

@@ -2,6 +2,9 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,17 +12,20 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,31 +35,44 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.theme.CardShadow
-import com.example.ui.theme.CardShadowAmbient
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.CardShape
-import com.example.ui.theme.OutlineStrong
+import com.example.ui.theme.DisabledBorder
+import com.example.ui.theme.DisabledSurface
+import com.example.ui.theme.Ink
+import com.example.ui.theme.InkMuted
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.ScrimDark
 import com.example.ui.theme.SheetTopShape
+import com.example.ui.theme.SoftYellow
+import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
+import com.example.ui.theme.WarmYellow
 
 /**
- * Shared top app bar used across every non-tab screen in UPAHAR.
- * Clean Canvas background, Bold title, 48dp navigation icon, and consistent insets.
+ * Shared top app bar used across non-tab screens in UPAHAR.
+ * Flat surface, heavy title, 48dp navigation icon, and a crisp 2dp bottom ink seam.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,15 +126,24 @@ fun UpaharTopBar(
             titleContentColor = contentColor,
             actionIconContentColor = contentColor,
         ),
-        modifier = modifier,
+        modifier = modifier.drawWithContent {
+            drawContent()
+            val strokePx = UpaharDimens.BrutalBorderWidth.toPx()
+            drawLine(
+                color = BrutalBorder,
+                start = Offset(0f, size.height - strokePx / 2f),
+                end = Offset(size.width, size.height - strokePx / 2f),
+                strokeWidth = strokePx,
+            )
+        },
     )
 }
 
 /**
- * Unified UPAHAR white card surface:
- * - Pure SurfaceWhite (#FFFFFF) fill with 20dp corners
- * - Subtle soft shadow on the #F7F9F6 Canvas
- * - Zero 1dp outline by default; borders appear ONLY when [selected] = true or explicit [border] is supplied.
+ * Non-clickable soft neo-brutalist UPAHAR card surface:
+ * - 12dp corners with a crisp 2dp #111A14 ink border
+ * - Zero hard shadow and zero blur shadow (hard shadows are reserved exclusively for clickable elements)
+ * - Callers may pass [border] = null for flat inner panels to avoid nested bordered cards
  */
 @Composable
 fun UpaharCard(
@@ -123,32 +151,24 @@ fun UpaharCard(
     shape: Shape = CardShape,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     selected: Boolean = false,
-    border: BorderStroke? = if (selected) {
-        BorderStroke(UpaharDimens.SelectionBorderWidth, MaterialTheme.colorScheme.primary)
-    } else {
-        null
-    },
-    elevation: Dp = UpaharDimens.CardShadowElevation,
+    border: BorderStroke? = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
+    @Suppress("UNUSED_PARAMETER") elevation: Dp = UpaharDimens.CardShadowElevation,
     contentPadding: PaddingValues = PaddingValues(UpaharDimens.CardPadding),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shadowModifier = if (elevation > 0.dp) {
-        Modifier.shadow(
-            elevation = elevation,
-            shape = shape,
-            ambientColor = CardShadowAmbient,
-            spotColor = CardShadow,
-        )
+    val resolvedContainer = if (selected && containerColor == MaterialTheme.colorScheme.surface) {
+        SoftYellow
     } else {
-        Modifier
+        containerColor
     }
 
     Surface(
         shape = shape,
-        color = containerColor,
+        color = resolvedContainer,
         tonalElevation = UpaharDimens.CardTonalElevation,
+        shadowElevation = 0.dp,
         border = border,
-        modifier = modifier.then(shadowModifier),
+        modifier = modifier,
     ) {
         Column(
             modifier = Modifier
@@ -160,7 +180,9 @@ fun UpaharCard(
 }
 
 /**
- * Clickable overload of [UpaharCard] preserving 20dp radius, subtle shadow, and ripple feedback.
+ * Clickable soft neo-brutalist overload of [UpaharCard]:
+ * - 12dp corners, 2dp #111A14 ink border, solid 4dp hard shadow right & down
+ * - Translates cleanly into its hard shadow when pressed; disabled removes shadow with muted fill
  */
 @Composable
 fun UpaharCard(
@@ -170,27 +192,20 @@ fun UpaharCard(
     shape: Shape = CardShape,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     selected: Boolean = false,
-    border: BorderStroke? = if (selected) {
-        BorderStroke(UpaharDimens.SelectionBorderWidth, MaterialTheme.colorScheme.primary)
-    } else {
-        null
-    },
-    elevation: Dp = UpaharDimens.CardShadowElevation,
+    border: BorderStroke? = BorderStroke(
+        UpaharDimens.BrutalBorderWidth,
+        if (enabled) BrutalBorder else DisabledBorder,
+    ),
+    @Suppress("UNUSED_PARAMETER") elevation: Dp = UpaharDimens.CardShadowElevation,
+    shadowOffset: Dp = UpaharDimens.BrutalShadowOffset,
     contentPadding: PaddingValues = PaddingValues(UpaharDimens.CardPadding),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val interactionSource = androidx.compose.runtime.remember {
-        androidx.compose.foundation.interaction.MutableInteractionSource()
-    }
-    val shadowModifier = if (elevation > 0.dp) {
-        Modifier.shadow(
-            elevation = elevation,
-            shape = shape,
-            ambientColor = CardShadowAmbient,
-            spotColor = CardShadow,
-        )
-    } else {
-        Modifier
+    val interactionSource = remember { MutableInteractionSource() }
+    val resolvedContainer = when {
+        !enabled -> DisabledSurface
+        selected && containerColor == MaterialTheme.colorScheme.surface -> SoftYellow
+        else -> containerColor
     }
 
     Surface(
@@ -198,16 +213,16 @@ fun UpaharCard(
         enabled = enabled,
         interactionSource = interactionSource,
         shape = shape,
-        color = containerColor,
+        color = resolvedContainer,
         tonalElevation = UpaharDimens.CardTonalElevation,
+        shadowElevation = 0.dp,
         border = border,
-        modifier = modifier
-            .upaharPressScale(
-                interactionSource = interactionSource,
-                enabled = enabled,
-                pressedScale = 0.985f,
-            )
-            .then(shadowModifier),
+        modifier = modifier.upaharBrutalShadow(
+            shape = shape,
+            shadowOffset = shadowOffset,
+            enabled = enabled,
+            interactionSource = interactionSource,
+        ),
     ) {
         Column(
             modifier = Modifier
@@ -220,7 +235,7 @@ fun UpaharCard(
 
 /**
  * Fixed bottom action container for form, filter, and detail screens.
- * Stays cleanly above both the software keyboard (IME) and the system navigation bar.
+ * Flat white surface with a 2dp top ink border; stays cleanly above IME and navigation bar.
  */
 @Composable
 fun UpaharBottomActionBar(
@@ -231,8 +246,19 @@ fun UpaharBottomActionBar(
     Surface(
         color = containerColor,
         tonalElevation = UpaharDimens.CardTonalElevation,
-        shadowElevation = 8.dp,
-        modifier = modifier.fillMaxWidth(),
+        shadowElevation = 0.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .drawWithContent {
+                drawContent()
+                val strokePx = UpaharDimens.BrutalBorderWidth.toPx()
+                drawLine(
+                    color = BrutalBorder,
+                    start = Offset(0f, strokePx / 2f),
+                    end = Offset(size.width, strokePx / 2f),
+                    strokeWidth = strokePx,
+                )
+            },
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -241,8 +267,10 @@ fun UpaharBottomActionBar(
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(
-                    horizontal = UpaharDimens.ScreenHorizontalPadding,
-                    vertical = UpaharDimens.Space12,
+                    start = UpaharDimens.ScreenHorizontalPadding,
+                    end = UpaharDimens.ScreenHorizontalPadding,
+                    top = UpaharDimens.Space12,
+                    bottom = UpaharDimens.Space8,
                 ),
         ) {
             Column(
@@ -257,8 +285,114 @@ fun UpaharBottomActionBar(
 }
 
 /**
- * Shared UPAHAR modal bottom sheet with 24dp top corners, crisp white surface,
- * clean drag handle, and consistent padding above the navigation bar and keyboard.
+ * Tab item descriptor for [UpaharBottomNavBar].
+ */
+data class UpaharBottomNavItem(
+    val label: String,
+    val icon: ImageVector,
+    val selected: Boolean,
+    val testTag: String,
+    val onClick: () -> Unit,
+)
+
+/**
+ * Soft neo-brutalist bottom navigation bar:
+ * - Solid white surface with a crisp 2dp #111A14 top ink border
+ * - Active tab highlighted with a WarmYellow pill + 2dp ink border and dark ink icon/label
+ * - Full 48dp+ touch targets and explicit navigation-bar insets
+ */
+@Composable
+fun UpaharBottomNavBar(
+    items: List<UpaharBottomNavItem>,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = SurfaceWhite,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(
+                thickness = UpaharDimens.BrutalBorderWidth,
+                color = BrutalBorder,
+            )
+            Row(
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(
+                        horizontal = UpaharDimens.Space12,
+                        vertical = UpaharDimens.Space8,
+                    ),
+            ) {
+                items.forEach { item ->
+                    val interactionSource = remember { MutableInteractionSource() }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
+                            .clip(CardShape)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = ripple(bounded = true),
+                                role = Role.Tab,
+                                onClick = item.onClick,
+                            )
+                            .semantics { selected = item.selected }
+                            .padding(vertical = UpaharDimens.Space4)
+                            .testTag(item.testTag),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .width(60.dp)
+                                .height(32.dp)
+                                .clip(PillShape)
+                                .then(
+                                    if (item.selected) {
+                                        Modifier
+                                            .background(WarmYellow, PillShape)
+                                            .border(
+                                                width = UpaharDimens.BrutalBorderWidth,
+                                                color = BrutalBorder,
+                                                shape = PillShape,
+                                            )
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        ) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                tint = if (item.selected) Ink else InkMuted,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (item.selected) FontWeight.Bold else FontWeight.Medium,
+                            ),
+                            color = if (item.selected) Ink else InkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Shared UPAHAR modal bottom sheet with soft neo-brutalist 2dp ink border, flat white surface,
+ * crisp ink drag handle, and consistent padding above navigation bar and keyboard.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -274,9 +408,14 @@ fun UpaharSheet(
         shape = SheetTopShape,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp,
         scrimColor = ScrimDark,
         dragHandle = { UpaharSheetDragHandle() },
-        modifier = modifier,
+        modifier = modifier.border(
+            width = UpaharDimens.BrutalBorderWidth,
+            color = BrutalBorder,
+            shape = SheetTopShape,
+        ),
         content = content,
     )
 }
@@ -291,9 +430,9 @@ fun UpaharSheetDragHandle(modifier: Modifier = Modifier) {
     ) {
         Box(
             modifier = Modifier
-                .width(40.dp)
+                .width(44.dp)
                 .height(4.dp)
-                .background(color = OutlineStrong, shape = PillShape),
+                .background(color = BrutalBorder, shape = PillShape),
         )
     }
 }

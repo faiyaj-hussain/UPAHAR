@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.model.ItemStatus
 import com.example.ui.theme.BrandGreen
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.ReservedBadgeAmber
 import com.example.ui.theme.SurfaceWhite
@@ -67,6 +69,7 @@ object PhotoStatusBadgeRules {
 
 /**
  * Shared top-left photo status pill used on both Home gift cards and Gift details hero photos.
+ * Non-clickable, so it carries a crisp 2dp #111A14 ink border with zero shadow:
  * - [PhotoStatusBadgeKind.RESERVED]: dark amber pill with white clock icon and white "Reserved" text
  * - [PhotoStatusBadgeKind.NEW]: brand green pill with white "New" text
  */
@@ -88,7 +91,9 @@ fun UpaharPhotoStatusBadge(
         shape = PillShape,
         color = containerColor,
         contentColor = SurfaceWhite,
-        shadowElevation = 2.dp,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
         modifier = modifier,
     ) {
         Row(
@@ -106,7 +111,7 @@ fun UpaharPhotoStatusBadge(
             }
             Text(
                 text = stringResource(labelRes),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = SurfaceWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

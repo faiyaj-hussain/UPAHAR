@@ -2,7 +2,7 @@ package com.example.ui.theme
 
 import androidx.compose.ui.unit.dp
 
-// Unified UPAHAR spacing, sizing, and elevation tokens (4dp grid)
+// Unified UPAHAR soft neo-brutalist spacing, border, shadow, and sizing tokens (4dp grid)
 object UpaharDimens {
     val Space2 = 2.dp
     val Space4 = 4.dp
@@ -24,17 +24,26 @@ object UpaharDimens {
     val BottomBarPadding = 16.dp
 
     // Corner radii & component sizing
-    val CardRadius = 20.dp
-    val HeaderCornerRadius = 24.dp
+    val CardRadius = 12.dp
+    val ButtonRadius = 12.dp
+    val InputRadius = 12.dp
+    val DialogRadius = 12.dp
+    val SheetCornerRadius = 16.dp
+    val HeaderCornerRadius = 16.dp
     val PrimaryButtonHeight = 52.dp
     val TopBarHeight = 64.dp
     val MinTouchTarget = 48.dp
     val MaxContentWidth = 600.dp
 
-    // Surface elevation & selective borders (no 1dp border on default cards)
-    val CardShadowElevation = 3.dp
+    // Soft neo-brutalist borders & solid unblurred hard-shadow offsets
+    val BrutalBorderWidth = 2.dp
+    val BrutalShadowOffset = 4.dp
+    val BrutalShadowOffsetSmall = 2.dp
+
+    // Unified surface elevation & border aliases (zero blurred shadow elevation)
+    val CardShadowElevation = 0.dp
     val CardTonalElevation = 0.dp
-    val CardBorderWidth = 1.dp // Legacy / input outline token; reserved for inputs & selection states
-    val InputBorderWidth = 1.dp
-    val SelectionBorderWidth = 1.5.dp
+    val CardBorderWidth = BrutalBorderWidth
+    val InputBorderWidth = BrutalBorderWidth
+    val SelectionBorderWidth = BrutalBorderWidth
 }

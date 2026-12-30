@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,14 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,14 +26,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.example.R
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.DialogShape
 import com.example.ui.theme.ErrorContainerLight
 import com.example.ui.theme.SoftGreen
+import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
 
 /**
- * Content-shaped shimmer loading state for list and form screens.
+ * Content-shaped flat pulsing loading state for list and form screens.
  */
 @Composable
 fun LoadingState(
@@ -78,14 +78,13 @@ fun LoadingState(
 
 /**
  * Shared layout for both [EmptyState] and [ErrorState]:
- * layered illustration badge, Bold headline, concise single-paragraph subtitle, and one clear action.
+ * non-clickable 2dp-bordered card, focal bordered icon tile, heavy title, subtitle, and clear CTA.
  */
 @Composable
 private fun UpaharFeedbackState(
     icon: ImageVector,
     iconTint: Color,
-    outerCircleColor: Color,
-    innerCircleColor: Color,
+    tileColor: Color,
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
@@ -113,28 +112,13 @@ private fun UpaharFeedbackState(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = outerCircleColor,
-                    modifier = Modifier.size(80.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Surface(
-                            shape = CircleShape,
-                            color = innerCircleColor,
-                            modifier = Modifier.size(56.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = iconTint,
-                                    modifier = Modifier.size(28.dp),
-                                )
-                            }
-                        }
-                    }
-                }
+                UpaharIconTile(
+                    icon = icon,
+                    containerColor = tileColor,
+                    iconTint = iconTint,
+                    tileSize = 60.dp,
+                    iconSize = 28.dp,
+                )
                 Spacer(modifier = Modifier.height(UpaharDimens.Space20))
                 Text(
                     text = title,
@@ -188,8 +172,7 @@ fun EmptyState(
     UpaharFeedbackState(
         icon = icon,
         iconTint = MaterialTheme.colorScheme.primary,
-        outerCircleColor = SoftGreen.copy(alpha = 0.55f),
-        innerCircleColor = SoftGreen,
+        tileColor = SoftGreen,
         title = title,
         subtitle = subtitle,
         actionLabel = actionLabel,
@@ -210,8 +193,7 @@ fun ErrorState(
     UpaharFeedbackState(
         icon = Icons.Outlined.ErrorOutline,
         iconTint = MaterialTheme.colorScheme.error,
-        outerCircleColor = ErrorContainerLight.copy(alpha = 0.55f),
-        innerCircleColor = ErrorContainerLight,
+        tileColor = ErrorContainerLight,
         title = title,
         subtitle = message,
         actionLabel = stringResource(R.string.action_retry),
@@ -221,6 +203,11 @@ fun ErrorState(
     )
 }
 
+/**
+ * Shared soft neo-brutalist confirmation dialog:
+ * - 12dp corners, crisp 2dp #111A14 ink border, flat white surface, zero blur shadow
+ * - Stacked full-width confirm & cancel actions so labels never clip at large system font sizes
+ */
 @Composable
 fun UpaharConfirmDialog(
     title: String,
@@ -230,58 +217,59 @@ fun UpaharConfirmDialog(
     onDismiss: () -> Unit,
     isDestructive: Boolean = false,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = DialogShape,
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        icon = if (isDestructive) {
-            {
-                Surface(
-                    shape = CircleShape,
-                    color = ErrorContainerLight,
-                    modifier = Modifier.size(48.dp),
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = DialogShape,
+            color = SurfaceWhite,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 420.dp),
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space16),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(UpaharDimens.CardPaddingLarge),
+            ) {
+                if (isDestructive) {
+                    UpaharIconTile(
+                        icon = Icons.Outlined.WarningAmber,
+                        containerColor = ErrorContainerLight,
+                        iconTint = MaterialTheme.colorScheme.error,
+                        tileSize = 48.dp,
+                        iconSize = 24.dp,
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Outlined.WarningAmber,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
+                    UpaharButtonPrimary(
+                        text = confirmLabel,
+                        onClick = onConfirm,
+                        isDestructive = isDestructive,
+                    )
+                    UpaharButtonSecondary(
+                        text = stringResource(R.string.action_cancel),
+                        onClick = onDismiss,
+                    )
                 }
             }
-        } else {
-            null
-        },
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        text = {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        dismissButton = {
-            UpaharTextButton(
-                text = stringResource(R.string.action_cancel),
-                onClick = onDismiss,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        confirmButton = {
-            UpaharTextButton(
-                text = confirmLabel,
-                onClick = onConfirm,
-                isDestructive = isDestructive,
-            )
-        },
-    )
+        }
+    }
 }

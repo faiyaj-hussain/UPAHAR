@@ -1,8 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -20,16 +20,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.dp
 import com.example.ui.theme.CardShape
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.ShimmerBase
@@ -37,26 +37,25 @@ import com.example.ui.theme.ShimmerHighlight
 import com.example.ui.theme.UpaharDimens
 import com.example.ui.theme.UpaharShapes
 
+/**
+ * Flat pulsing loading fill (zero gradients) that respects system reduced-motion settings.
+ */
 @Composable
 fun rememberShimmerBrush(): Brush {
     if (!rememberAnimationsEnabled()) {
         return SolidColor(ShimmerBase)
     }
-    val transition = rememberInfiniteTransition(label = "upaharShimmer")
-    val translateAnim by transition.animateFloat(
-        initialValue = -300f,
-        targetValue = 900f,
+    val transition = rememberInfiniteTransition(label = "upaharPulse")
+    val color by transition.animateColor(
+        initialValue = ShimmerBase,
+        targetValue = ShimmerHighlight,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1250, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
+            animation = tween(durationMillis = 850, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
         ),
-        label = "shimmerOffset",
+        label = "pulseColor",
     )
-    return Brush.linearGradient(
-        colors = listOf(ShimmerBase, ShimmerHighlight, ShimmerBase),
-        start = Offset(translateAnim, 0f),
-        end = Offset(translateAnim + 320f, 320f),
-    )
+    return SolidColor(color)
 }
 
 @Composable
@@ -86,7 +85,10 @@ fun UpaharGiftCardSkeleton(
     ) {
         UpaharShimmerBox(
             brush = brush,
-            shape = CardShape,
+            shape = RoundedCornerShape(
+                topStart = UpaharDimens.CardRadius,
+                topEnd = UpaharDimens.CardRadius,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f),

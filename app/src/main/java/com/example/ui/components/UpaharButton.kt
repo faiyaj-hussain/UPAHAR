@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -19,15 +20,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.ButtonShape
-import com.example.ui.theme.Disabled
+import com.example.ui.theme.DisabledBorder
+import com.example.ui.theme.DisabledContent
+import com.example.ui.theme.DisabledSurface
 import com.example.ui.theme.ErrorContainerLight
-import com.example.ui.theme.SoftGreen
+import com.example.ui.theme.Ink
+import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
 
 /**
- * Primary UPAHAR pill button: 52dp tall, full width, crisp flat fill with subtle press scale.
- * Set [isDestructive] = true for separated red destructive actions (e.g. Delete Account).
+ * Primary UPAHAR soft neo-brutalist button:
+ * - Full 52dp body height (shadow space reserved outside so height is never reduced)
+ * - 12dp corners, 2dp #111A14 ink border, 4dp solid ink hard shadow
+ * - Presses smoothly into its shadow when tapped; disabled removes shadow with muted fill
+ * - BrandGreen with white text, or destructive Error red with white text
  */
 @Composable
 fun UpaharButtonPrimary(
@@ -51,12 +59,14 @@ fun UpaharButtonPrimary(
     } else {
         MaterialTheme.colorScheme.onPrimary
     }
+    val borderColor = if (isInteractive) BrutalBorder else DisabledBorder
 
     Button(
         onClick = onClick,
         enabled = isInteractive,
         interactionSource = interactionSource,
         shape = ButtonShape,
+        border = BorderStroke(UpaharDimens.BrutalBorderWidth, borderColor),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
             pressedElevation = 0.dp,
@@ -65,8 +75,8 @@ fun UpaharButtonPrimary(
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = Disabled.copy(alpha = 0.42f),
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledContainerColor = DisabledSurface,
+            disabledContentColor = DisabledContent,
         ),
         contentPadding = PaddingValues(
             horizontal = UpaharDimens.Space20,
@@ -74,8 +84,13 @@ fun UpaharButtonPrimary(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = UpaharDimens.PrimaryButtonHeight)
-            .upaharPressScale(interactionSource = interactionSource, enabled = isInteractive),
+            .upaharBrutalShadow(
+                shape = ButtonShape,
+                shadowOffset = UpaharDimens.BrutalShadowOffset,
+                enabled = isInteractive,
+                interactionSource = interactionSource,
+            )
+            .defaultMinSize(minHeight = UpaharDimens.PrimaryButtonHeight),
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -99,8 +114,9 @@ fun UpaharButtonPrimary(
 }
 
 /**
- * Secondary UPAHAR pill button: tonal SoftGreen fill (or soft red tint when [isDestructive] = true),
- * with no 1dp outline clutter, subtle press scale, and guaranteed 48dp minimum touch target.
+ * Secondary UPAHAR soft neo-brutalist button:
+ * - Pure white fill with #111A14 ink text & 2dp ink border (or soft red fill + red text when destructive)
+ * - 12dp corners, 4dp hard shadow, press-into-shadow tactile feel, guaranteed 48dp body height
  */
 @Composable
 fun UpaharButtonSecondary(
@@ -118,20 +134,19 @@ fun UpaharButtonSecondary(
     val containerColor: Color = if (isDestructive) {
         ErrorContainerLight
     } else {
-        SoftGreen
+        SurfaceWhite
     }
     val contentColor: Color = if (isDestructive) {
         MaterialTheme.colorScheme.error
     } else {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        Ink
     }
+    val borderColor = if (isInteractive) BrutalBorder else DisabledBorder
 
-    val sizeModifier = if (fillMaxWidth) {
-        modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
+    val widthModifier = if (fillMaxWidth) {
+        modifier.fillMaxWidth()
     } else {
-        modifier.defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
+        modifier
     }
 
     Button(
@@ -139,6 +154,7 @@ fun UpaharButtonSecondary(
         enabled = isInteractive,
         interactionSource = interactionSource,
         shape = ButtonShape,
+        border = BorderStroke(UpaharDimens.BrutalBorderWidth, borderColor),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
             pressedElevation = 0.dp,
@@ -147,17 +163,21 @@ fun UpaharButtonSecondary(
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            disabledContainerColor = DisabledSurface,
+            disabledContentColor = DisabledContent,
         ),
         contentPadding = PaddingValues(
             horizontal = UpaharDimens.Space20,
             vertical = UpaharDimens.Space12,
         ),
-        modifier = sizeModifier.upaharPressScale(
-            interactionSource = interactionSource,
-            enabled = isInteractive,
-        ),
+        modifier = widthModifier
+            .upaharBrutalShadow(
+                shape = ButtonShape,
+                shadowOffset = UpaharDimens.BrutalShadowOffset,
+                enabled = isInteractive,
+                interactionSource = interactionSource,
+            )
+            .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget),
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -203,7 +223,7 @@ fun UpaharTextButton(
         shape = ButtonShape,
         colors = ButtonDefaults.textButtonColors(
             contentColor = contentColor,
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            disabledContentColor = DisabledContent,
         ),
         contentPadding = PaddingValues(
             horizontal = UpaharDimens.Space16,
@@ -225,7 +245,8 @@ fun UpaharTextButton(
 }
 
 /**
- * Compact pill button for inline multi-action grids (e.g. WhatsApp / Call / SMS / Copy).
+ * Compact 12dp neo-brutalist button for inline multi-action grids (e.g. WhatsApp / Call / SMS / Copy).
+ * Uses a 2dp small hard shadow and 2dp ink border while preserving a full 48dp touch height.
  */
 @Composable
 fun UpaharCompactButton(
@@ -240,19 +261,21 @@ fun UpaharCompactButton(
     val containerColor = if (emphasized) {
         MaterialTheme.colorScheme.primary
     } else {
-        SoftGreen
+        SurfaceWhite
     }
     val contentColor = if (emphasized) {
         MaterialTheme.colorScheme.onPrimary
     } else {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        Ink
     }
+    val borderColor = if (enabled) BrutalBorder else DisabledBorder
 
     Button(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
         shape = ButtonShape,
+        border = BorderStroke(UpaharDimens.BrutalBorderWidth, borderColor),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
             pressedElevation = 0.dp,
@@ -261,16 +284,21 @@ fun UpaharCompactButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            disabledContainerColor = DisabledSurface,
+            disabledContentColor = DisabledContent,
         ),
         contentPadding = PaddingValues(
             horizontal = UpaharDimens.Space16,
             vertical = UpaharDimens.Space12,
         ),
         modifier = modifier
-            .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
-            .upaharPressScale(interactionSource = interactionSource, enabled = enabled),
+            .upaharBrutalShadow(
+                shape = ButtonShape,
+                shadowOffset = UpaharDimens.BrutalShadowOffsetSmall,
+                enabled = enabled,
+                interactionSource = interactionSource,
+            )
+            .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget),
     ) {
         if (leadingIcon != null) {
             leadingIcon()
