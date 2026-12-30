@@ -86,6 +86,7 @@ import com.example.ui.theme.BrandGreen
 import com.example.ui.theme.BrandGreenDark
 import com.example.ui.theme.HeaderBottomShape
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.LauncherGreen
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceWhite
@@ -501,17 +502,17 @@ private fun HomeGreenHeader(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(11.dp),
-                        color = SurfaceWhite,
-                        modifier = Modifier.size(34.dp),
+                        color = LauncherGreen,
+                        modifier = Modifier.size(36.dp),
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.upahar_official_logo),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(3.dp),
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Image(
+                                painter = painterResource(id = R.drawable.upahar_mark),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                     }
                     Text(
                         text = stringResource(R.string.app_name),

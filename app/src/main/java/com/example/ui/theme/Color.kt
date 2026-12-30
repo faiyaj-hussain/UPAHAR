@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 val BrandGreen = Color(0xFF036232)
 val BrandGreenDark = Color(0xFF024B27)
 val BrandGreenHighlight = Color(0xFF0A7A40)
+val LauncherGreen = Color(0xFF015924)
 val LeafGreen = Color(0xFF48A038)
 val GiftOrange = Color(0xFFF05A00)
 val GiftOrangeDark = Color(0xFF9A3600)
