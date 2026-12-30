@@ -41,6 +41,8 @@ val Success = Color(0xFF237A45)
 val SuccessContainerLight = SoftGreen
 val Warning = Color(0xFF9A5200) // >= 5.0:1 contrast on Canvas, SurfaceWhite & SoftYellow
 val WarningContainerLight = SoftYellow
+val ReservedBadgeAmber = Color(0xFF9A5200) // Dark amber pill for Reserved photo badge (>= 6:1 contrast with white)
+val ReservedPhotoDim = Color(0x38000000) // Subtle 22% dark scrim on reserved item photos
 val Error = Color(0xFFB42318)
 val ErrorContainerLight = Color(0xFFFEE4E2)
 val Info = Color(0xFF2563A6)

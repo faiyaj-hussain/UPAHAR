@@ -2,17 +2,17 @@ package com.example.feature.listing
 
 import android.net.Uri
 import android.util.Log
-import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.example.BuildConfig
-import com.example.R
 import com.example.core.AppConfig
 import com.example.core.UserFacingError
 import com.example.core.mapThrowableToUserError
+import com.example.data.location.LocationFailureReason
 import com.example.data.location.LocationProvider
+import com.example.data.location.toLocationFailureReason
 import com.example.data.media.SupabaseStorageException
 import com.example.data.preferences.AreaPreset
 import com.example.data.preferences.DiscoveryPreferencesDataStore
@@ -28,6 +28,7 @@ import com.example.domain.repository.ItemRepository
 import com.example.domain.repository.ProfileRepository
 import com.example.navigation.UpaharRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -72,7 +73,7 @@ data class CreateEditListingUiState(
     val uploadError: ListingUploadError? = null,
     val showAreaSheet: Boolean = false,
     val isLocating: Boolean = false,
-    @param:StringRes val locationErrorRes: Int? = null,
+    val locationFailureReason: LocationFailureReason? = null,
 ) {
     val uploadErrorBanner: Boolean
         get() = uploadError != null
@@ -101,6 +102,7 @@ class CreateEditListingViewModel @Inject constructor(
     private val editingItemId: String? = route.itemId
 
     private var originalPhotoUrls: List<String> = emptyList()
+    private var locationJob: Job? = null
 
     private val _uiState = MutableStateFlow(
         CreateEditListingUiState(
@@ -205,22 +207,27 @@ class CreateEditListingViewModel @Inject constructor(
     }
 
     fun openAreaSheet() {
-        _uiState.update { it.copy(showAreaSheet = true, locationErrorRes = null) }
+        _uiState.update { it.copy(showAreaSheet = true, locationFailureReason = null) }
     }
 
     fun dismissAreaSheet() {
-        _uiState.update { it.copy(showAreaSheet = false, locationErrorRes = null) }
+        locationJob?.cancel()
+        locationJob = null
+        _uiState.update { it.copy(showAreaSheet = false, isLocating = false, locationFailureReason = null) }
     }
 
     fun selectAreaPreset(preset: AreaPreset) {
+        locationJob?.cancel()
+        locationJob = null
         _uiState.update {
             it.copy(
                 showAreaSheet = false,
+                isLocating = false,
                 areaLabel = preset.label,
                 latitudeApprox = preset.latitudeApprox,
                 longitudeApprox = preset.longitudeApprox,
                 areaError = false,
-                locationErrorRes = null,
+                locationFailureReason = null,
             )
         }
         viewModelScope.launch {
@@ -233,18 +240,21 @@ class CreateEditListingViewModel @Inject constructor(
     }
 
     fun onLocationPermissionDenied() {
+        locationJob?.cancel()
+        locationJob = null
         _uiState.update {
             it.copy(
                 isLocating = false,
-                locationErrorRes = R.string.area_picker_permission_denied,
+                locationFailureReason = LocationFailureReason.PERMISSION_DENIED,
             )
         }
     }
 
     fun fetchCurrentApproximateLocation() {
         if (_uiState.value.isLocating) return
-        _uiState.update { it.copy(isLocating = true, locationErrorRes = null) }
-        viewModelScope.launch {
+        _uiState.update { it.copy(isLocating = true, locationFailureReason = null) }
+        locationJob?.cancel()
+        locationJob = viewModelScope.launch {
             locationProvider.fetchApproximateLocation().fold(
                 onSuccess = { fix ->
                     _uiState.update {
@@ -255,7 +265,7 @@ class CreateEditListingViewModel @Inject constructor(
                             latitudeApprox = fix.latitudeApprox,
                             longitudeApprox = fix.longitudeApprox,
                             areaError = false,
-                            locationErrorRes = null,
+                            locationFailureReason = null,
                         )
                     }
                     discoveryPreferencesDataStore.updateArea(
@@ -264,11 +274,11 @@ class CreateEditListingViewModel @Inject constructor(
                         longitude = fix.longitudeApprox,
                     )
                 },
-                onFailure = {
+                onFailure = { error ->
                     _uiState.update {
                         it.copy(
                             isLocating = false,
-                            locationErrorRes = R.string.area_picker_location_failed,
+                            locationFailureReason = error.toLocationFailureReason(),
                         )
                     }
                 },

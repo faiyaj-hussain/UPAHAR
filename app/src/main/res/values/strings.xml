@@ -47,6 +47,7 @@
     <string name="status_reserved">Reserved</string>
     <string name="status_given">Given</string>
     <string name="status_removed">Removed</string>
+    <string name="photo_badge_new">New</string>
 
     <!-- Home Discovery Feed (M2) -->
     <string name="home_section_title">Gifts near you</string>
@@ -76,8 +77,15 @@
     <string name="area_picker_privacy_note">UPAHAR rounds locations to an approximate ~1.1 km neighborhood grid so your exact address is never saved or shared. Nearby search includes a neighborhood margin so close gifts are not missed.</string>
     <string name="area_picker_use_current">Use my approximate location</string>
     <string name="area_picker_locating">Finding your approximate area…</string>
-    <string name="area_picker_permission_denied">Location permission was denied. You can pick any neighborhood below or browse the entire area instead.</string>
-    <string name="area_picker_location_failed">Could not detect location right now. Pick a neighborhood manually below.</string>
+    <string name="area_picker_permission_denied">Location permission was denied. Allow approximate location to detect your neighborhood, or pick an area below.</string>
+    <string name="area_picker_permission_permanently_denied">Location permission is turned off for UPAHAR. Open app settings to allow approximate location, or pick an area below.</string>
+    <string name="area_picker_location_services_off">Phone location is turned off. Turn on Location in settings, or pick a neighborhood below.</string>
+    <string name="area_picker_location_timeout">Location lookup timed out. Check your signal and retry, or pick a neighborhood below.</string>
+    <string name="area_picker_location_failed">Could not get a location fix right now. Retry, or pick a neighborhood below.</string>
+    <string name="area_picker_action_ask_again">Allow permission</string>
+    <string name="area_picker_action_open_app_settings">Open app settings</string>
+    <string name="area_picker_action_open_location_settings">Open location settings</string>
+    <string name="area_picker_action_retry">Retry</string>
     <string name="area_picker_radius_label">Search radius</string>
     <string name="area_picker_presets_label">Or choose a community area</string>
     <string name="area_picker_custom_label">General neighborhood or ward label</string>
@@ -112,6 +120,14 @@
     <string name="listing_section_details">Gift details</string>
     <string name="listing_section_category_condition">Category and condition</string>
     <string name="listing_add_photo">Add photo</string>
+    <string name="listing_photo_source_title">Add a photo</string>
+    <string name="listing_photo_source_subtitle">Choose how to add photos of your gift.</string>
+    <string name="listing_photo_source_camera">Take photo</string>
+    <string name="listing_photo_source_camera_desc">Use your camera to capture a new photo</string>
+    <string name="listing_photo_source_gallery">Choose from gallery</string>
+    <string name="listing_photo_source_gallery_desc">Select photos from your device</string>
+    <string name="listing_camera_unavailable">No camera app was found on this device. Choose a photo from your gallery instead.</string>
+    <string name="listing_camera_capture_failed">Could not save the captured photo. Please try again or choose from your gallery.</string>
     <string name="listing_remove_photo_cd">Remove photo</string>
     <string name="listing_photos_error">Add between 1 and 5 photos of the item.</string>
     <string name="listing_title_label">Title *</string>

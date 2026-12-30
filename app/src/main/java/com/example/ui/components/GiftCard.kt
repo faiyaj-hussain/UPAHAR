@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import com.example.domain.model.ItemStatus
 import com.example.domain.model.RequestStatus
 import com.example.ui.theme.BrandGreenDark
 import com.example.ui.theme.PillShape
+import com.example.ui.theme.ReservedPhotoDim
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
 
@@ -118,6 +120,7 @@ fun UpaharGiftCard(
     entry: DiscoveredGiftItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    nowEpochMillis: Long = System.currentTimeMillis(),
 ) {
     val item = entry.item
     val conditionLabel = stringResource(item.condition.labelRes())
@@ -126,6 +129,12 @@ fun UpaharGiftCard(
     } else {
         item.areaLabel
     }
+    val photoBadge = PhotoStatusBadgeRules.resolve(
+        status = item.status,
+        createdAtEpochMillis = item.createdAtEpochMillis,
+        nowEpochMillis = nowEpochMillis,
+    )
+    val isReserved = item.status == ItemStatus.RESERVED
 
     UpaharCard(
         onClick = onClick,
@@ -147,6 +156,25 @@ fun UpaharGiftCard(
                 modifier = Modifier.fillMaxSize(),
             )
 
+            if (isReserved) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(ReservedPhotoDim)
+                        .testTag("gift_card_reserved_dim_${item.id}"),
+                )
+            }
+
+            if (photoBadge != null) {
+                UpaharPhotoStatusBadge(
+                    kind = photoBadge,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(UpaharDimens.Space8)
+                        .testTag("gift_card_status_badge_${item.id}"),
+                )
+            }
+
             if (distancePillLabel.isNotBlank()) {
                 Surface(
                     shape = PillShape,
@@ -155,7 +183,8 @@ fun UpaharGiftCard(
                     shadowElevation = 2.dp,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(UpaharDimens.Space8),
+                        .padding(UpaharDimens.Space8)
+                        .testTag("gift_card_distance_pill_${item.id}"),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

@@ -1,6 +1,14 @@
 package com.example.ui.components
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -21,34 +29,85 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.BuildConfig
 import com.example.R
 import com.example.core.AppConfig
+import com.example.data.location.LocationFailureReason
 import com.example.data.preferences.AreaCatalog
 import com.example.data.preferences.AreaPreset
 import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.PillShape
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceAlt
 import com.example.ui.theme.UpaharDimens
 import com.example.ui.theme.UpaharShapes
+
+internal fun resolvePermissionDenialReason(canAskAgain: Boolean): LocationFailureReason {
+    return if (canAskAgain) {
+        LocationFailureReason.PERMISSION_DENIED
+    } else {
+        LocationFailureReason.PERMISSION_PERMANENTLY_DENIED
+    }
+}
+
+internal fun buildAppSettingsIntent(packageName: String): Intent {
+    return Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", packageName, null),
+    )
+}
+
+internal fun buildLocationSettingsIntent(): Intent {
+    return Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private fun Context.hasCoarseLocationPermission(): Boolean {
+    return ContextCompat.checkSelfPermission(
+        this,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+}
+
+private const val SETTINGS_RETRY_APP = "APP"
+private const val SETTINGS_RETRY_LOCATION = "LOCATION"
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -57,27 +116,117 @@ fun AreaPickerBottomSheet(
     currentRadiusKm: Int?,
     showRadiusPicker: Boolean,
     isLocating: Boolean,
-    locationErrorRes: Int?,
+    locationFailureReason: LocationFailureReason?,
     onDismiss: () -> Unit,
     onRequestCurrentLocation: () -> Unit,
     onPermissionDenied: () -> Unit,
     onSelectPreset: (AreaPreset) -> Unit,
     onSelectRadius: (Int?) -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var customLabel by remember(currentAreaLabel) { mutableStateOf(currentAreaLabel) }
     var selectedPreset by remember {
         mutableStateOf(
             AreaCatalog.presets.firstOrNull { it.label.equals(currentAreaLabel, ignoreCase = true) },
         )
     }
+    var localPermissionFailureName by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingSettingsRetry by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val localPermissionFailure = localPermissionFailureName?.let { name ->
+        runCatching { LocationFailureReason.valueOf(name) }.getOrNull()
+    }
+    val activeFailureReason: LocationFailureReason? = if (isLocating) {
+        null
+    } else {
+        localPermissionFailure ?: locationFailureReason
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
+            localPermissionFailureName = null
             onRequestCurrentLocation()
         } else {
+            val activity = context.findActivity()
+            val canAskAgain = activity?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(
+                    it,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                )
+            } ?: true
+            val reason = resolvePermissionDenialReason(canAskAgain = canAskAgain)
+            localPermissionFailureName = reason.name
+            if (BuildConfig.DEBUG) {
+                runCatching {
+                    Log.w(
+                        "AreaPickerSheet",
+                        "Approximate location failed: reason=$reason, canAskAgain=$canAskAgain",
+                    )
+                }
+            }
             onPermissionDenied()
+        }
+    }
+
+    val latestRequestCurrentLocation by rememberUpdatedState(onRequestCurrentLocation)
+
+    // Automatically retry location lookup when returning from App Settings or Location Settings
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val pending = pendingSettingsRetry ?: return@LifecycleEventObserver
+                pendingSettingsRetry = null
+                when (pending) {
+                    SETTINGS_RETRY_APP -> {
+                        if (context.hasCoarseLocationPermission()) {
+                            localPermissionFailureName = null
+                            latestRequestCurrentLocation()
+                        }
+                    }
+                    SETTINGS_RETRY_LOCATION -> {
+                        if (context.hasCoarseLocationPermission()) {
+                            localPermissionFailureName = null
+                            latestRequestCurrentLocation()
+                        } else {
+                            permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        }
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    val requestLocationAction: () -> Unit = {
+        if (context.hasCoarseLocationPermission()) {
+            localPermissionFailureName = null
+            onRequestCurrentLocation()
+        } else {
+            permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+    }
+
+    val openAppSettings: () -> Unit = {
+        pendingSettingsRetry = SETTINGS_RETRY_APP
+        runCatching {
+            context.startActivity(buildAppSettingsIntent(context.packageName))
+        }.onFailure {
+            pendingSettingsRetry = null
+        }
+    }
+
+    val openLocationSettings: () -> Unit = {
+        pendingSettingsRetry = SETTINGS_RETRY_LOCATION
+        runCatching {
+            context.startActivity(buildLocationSettingsIntent())
+        }.onFailure {
+            pendingSettingsRetry = null
         }
     }
 
@@ -102,7 +251,14 @@ fun AreaPickerBottomSheet(
                     if (isLocating) R.string.area_picker_locating else R.string.area_picker_use_current,
                 ),
                 onClick = {
-                    permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    if (
+                        activeFailureReason == LocationFailureReason.PERMISSION_PERMANENTLY_DENIED &&
+                        !context.hasCoarseLocationPermission()
+                    ) {
+                        openAppSettings()
+                    } else {
+                        requestLocationAction()
+                    }
                 },
                 enabled = !isLocating,
                 isLoading = isLocating,
@@ -116,11 +272,13 @@ fun AreaPickerBottomSheet(
                 modifier = Modifier.testTag("area_picker_use_current_button"),
             )
 
-            if (locationErrorRes != null) {
-                Text(
-                    text = stringResource(locationErrorRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+            if (activeFailureReason != null) {
+                LocationFailureBanner(
+                    reason = activeFailureReason,
+                    onAskAgain = requestLocationAction,
+                    onOpenAppSettings = openAppSettings,
+                    onOpenLocationSettings = openLocationSettings,
+                    onRetry = requestLocationAction,
                 )
             }
 
@@ -196,6 +354,7 @@ fun AreaPickerBottomSheet(
                         onClick = {
                             selectedPreset = preset
                             customLabel = preset.label
+                            localPermissionFailureName = null
                             onSelectPreset(preset)
                         },
                         shape = UpaharShapes.medium,
@@ -272,9 +431,105 @@ fun AreaPickerBottomSheet(
                     onClick = {
                         val base = selectedPreset ?: AreaCatalog.presets.first()
                         val cleaned = customLabel.trim().takeIf { it.length >= 2 } ?: base.label
+                        localPermissionFailureName = null
                         onSelectPreset(base.copy(label = cleaned))
                     },
                     modifier = Modifier.testTag("area_picker_apply_custom_button"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocationFailureBanner(
+    reason: LocationFailureReason,
+    onAskAgain: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    onOpenLocationSettings: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    val messageRes = when (reason) {
+        LocationFailureReason.PERMISSION_DENIED -> R.string.area_picker_permission_denied
+        LocationFailureReason.PERMISSION_PERMANENTLY_DENIED -> R.string.area_picker_permission_permanently_denied
+        LocationFailureReason.LOCATION_SERVICES_OFF -> R.string.area_picker_location_services_off
+        LocationFailureReason.TIMEOUT -> R.string.area_picker_location_timeout
+        LocationFailureReason.NO_FIX -> R.string.area_picker_location_failed
+    }
+    val actionLabelRes = when (reason) {
+        LocationFailureReason.PERMISSION_DENIED -> R.string.area_picker_action_ask_again
+        LocationFailureReason.PERMISSION_PERMANENTLY_DENIED -> R.string.area_picker_action_open_app_settings
+        LocationFailureReason.LOCATION_SERVICES_OFF -> R.string.area_picker_action_open_location_settings
+        LocationFailureReason.TIMEOUT,
+        LocationFailureReason.NO_FIX -> R.string.area_picker_action_retry
+    }
+    val actionTestTag = when (reason) {
+        LocationFailureReason.PERMISSION_DENIED -> "area_picker_action_ask_again"
+        LocationFailureReason.PERMISSION_PERMANENTLY_DENIED -> "area_picker_action_open_app_settings"
+        LocationFailureReason.LOCATION_SERVICES_OFF -> "area_picker_action_open_location_settings"
+        LocationFailureReason.TIMEOUT,
+        LocationFailureReason.NO_FIX -> "area_picker_action_retry"
+    }
+    val onActionClick: () -> Unit = when (reason) {
+        LocationFailureReason.PERMISSION_DENIED -> onAskAgain
+        LocationFailureReason.PERMISSION_PERMANENTLY_DENIED -> onOpenAppSettings
+        LocationFailureReason.LOCATION_SERVICES_OFF -> onOpenLocationSettings
+        LocationFailureReason.TIMEOUT,
+        LocationFailureReason.NO_FIX -> onRetry
+    }
+    val leadingIcon = if (reason == LocationFailureReason.LOCATION_SERVICES_OFF) {
+        Icons.Outlined.LocationOff
+    } else {
+        Icons.Outlined.ErrorOutline
+    }
+
+    Surface(
+        shape = UpaharShapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("area_picker_error_card"),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(UpaharDimens.Space12),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
+                verticalAlignment = Alignment.Top,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .size(18.dp),
+                )
+                Text(
+                    text = stringResource(messageRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            OutlinedButton(
+                onClick = onActionClick,
+                shape = PillShape,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.45f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag(actionTestTag),
+            ) {
+                Text(
+                    text = stringResource(actionLabelRes),
+                    style = MaterialTheme.typography.labelLarge,
                 )
             }
         }

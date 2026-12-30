@@ -79,6 +79,7 @@ import com.example.domain.model.RequestStatus
 import com.example.feature.safety.ReportBottomSheet
 import com.example.ui.components.EmptyState
 import com.example.ui.components.ErrorState
+import com.example.ui.components.PhotoStatusBadgeRules
 import com.example.ui.components.StatusChipTone
 import com.example.ui.components.UpaharBottomActionBar
 import com.example.ui.components.UpaharButtonPrimary
@@ -87,6 +88,7 @@ import com.example.ui.components.UpaharCard
 import com.example.ui.components.UpaharConfirmDialog
 import com.example.ui.components.UpaharDetailSkeleton
 import com.example.ui.components.UpaharListingImage
+import com.example.ui.components.UpaharPhotoStatusBadge
 import com.example.ui.components.UpaharStatusChip
 import com.example.ui.components.UpaharTextButton
 import com.example.ui.components.UpaharTopBar
@@ -100,6 +102,7 @@ import com.example.ui.theme.BrandGreenDark
 import com.example.ui.theme.CardShape
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.PillShape
+import com.example.ui.theme.ReservedPhotoDim
 import com.example.ui.theme.ScrimDark
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceAlt
@@ -127,6 +130,7 @@ fun GiftDetailScreen(
     onOpenBlockedUsers: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    nowEpochMillis: Long = System.currentTimeMillis(),
 ) {
     var showRemoveDialog by remember { mutableStateOf(false) }
     var requestToCancel by remember { mutableStateOf<GiftRequest?>(null) }
@@ -285,6 +289,13 @@ fun GiftDetailScreen(
                 is GiftDetailUiState.Loaded -> {
                     val item = targetState.item
                     val pagerState = rememberPagerState(pageCount = { item.photoUrls.size.coerceAtLeast(1) })
+                    val photoBadge = PhotoStatusBadgeRules.resolve(
+                        status = item.status,
+                        createdAtEpochMillis = item.createdAtEpochMillis,
+                        nowEpochMillis = nowEpochMillis,
+                    )
+                    val isReserved = item.status == ItemStatus.RESERVED
+                    val showBelowStatusChip = PhotoStatusBadgeRules.shouldShowBelowPhotoStatusChip(photoBadge)
                     val locationLine = buildString {
                         if (targetState.distanceKm != null) {
                             append(GeohashUtils.formatApproxDistance(targetState.distanceKm))
@@ -320,80 +331,6 @@ fun GiftDetailScreen(
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
-
-                            if (item.photoUrls.size > 1) {
-                                val pageIndicatorCd = stringResource(
-                                    R.string.gift_detail_page_indicator_cd,
-                                    pagerState.currentPage + 1,
-                                    item.photoUrls.size,
-                                )
-                                // Centered page dots pill
-                                Surface(
-                                    shape = PillShape,
-                                    color = ScrimDark,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = UpaharDimens.Space16)
-                                        .semantics { contentDescription = pageIndicatorCd },
-                                ) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(
-                                            horizontal = UpaharDimens.Space12,
-                                            vertical = 6.dp,
-                                        ),
-                                    ) {
-                                        repeat(item.photoUrls.size) { index ->
-                                            val isCurrent = pagerState.currentPage == index
-                                            val dotWidth by animateDpAsState(
-                                                targetValue = if (isCurrent) 18.dp else 6.dp,
-                                                animationSpec = upaharColorSpec(animationsEnabled),
-                                                label = "pagerDotWidth",
-                                            )
-                                            val dotColor by animateColorAsState(
-                                                targetValue = if (isCurrent) {
-                                                    SurfaceWhite
-                                                } else {
-                                                    SurfaceWhite.copy(alpha = 0.45f)
-                                                },
-                                                animationSpec = upaharColorSpec(animationsEnabled),
-                                                label = "pagerDotColor",
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .height(6.dp)
-                                                    .width(dotWidth)
-                                                    .clip(PillShape)
-                                                    .background(dotColor),
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Compact photo counter pill at bottom-end
-                                Surface(
-                                    shape = PillShape,
-                                    color = ScrimDark,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(UpaharDimens.Space16),
-                                ) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.gift_detail_photo_counter,
-                                            pagerState.currentPage + 1,
-                                            item.photoUrls.size,
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = SurfaceWhite,
-                                        modifier = Modifier.padding(
-                                            horizontal = UpaharDimens.Space12,
-                                            vertical = 4.dp,
-                                        ),
-                                    )
-                                }
-                            }
                         } else {
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -404,6 +341,99 @@ fun GiftDetailScreen(
                                     contentDescription = null,
                                     tint = InkMuted,
                                     modifier = Modifier.size(48.dp),
+                                )
+                            }
+                        }
+
+                        if (isReserved) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(ReservedPhotoDim)
+                                    .testTag("gift_detail_reserved_dim"),
+                            )
+                        }
+
+                        if (photoBadge != null) {
+                            UpaharPhotoStatusBadge(
+                                kind = photoBadge,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(UpaharDimens.Space16)
+                                    .testTag("gift_detail_photo_status_badge"),
+                            )
+                        }
+
+                        if (item.photoUrls.size > 1) {
+                            val pageIndicatorCd = stringResource(
+                                R.string.gift_detail_page_indicator_cd,
+                                pagerState.currentPage + 1,
+                                item.photoUrls.size,
+                            )
+                            // Centered page dots pill
+                            Surface(
+                                shape = PillShape,
+                                color = ScrimDark,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = UpaharDimens.Space16)
+                                    .semantics { contentDescription = pageIndicatorCd },
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(
+                                        horizontal = UpaharDimens.Space12,
+                                        vertical = 6.dp,
+                                    ),
+                                ) {
+                                    repeat(item.photoUrls.size) { index ->
+                                        val isCurrent = pagerState.currentPage == index
+                                        val dotWidth by animateDpAsState(
+                                            targetValue = if (isCurrent) 18.dp else 6.dp,
+                                            animationSpec = upaharColorSpec(animationsEnabled),
+                                            label = "pagerDotWidth",
+                                        )
+                                        val dotColor by animateColorAsState(
+                                            targetValue = if (isCurrent) {
+                                                SurfaceWhite
+                                            } else {
+                                                SurfaceWhite.copy(alpha = 0.45f)
+                                            },
+                                            animationSpec = upaharColorSpec(animationsEnabled),
+                                            label = "pagerDotColor",
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .height(6.dp)
+                                                .width(dotWidth)
+                                                .clip(PillShape)
+                                                .background(dotColor),
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Compact photo counter pill at bottom-end
+                            Surface(
+                                shape = PillShape,
+                                color = ScrimDark,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(UpaharDimens.Space16),
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.gift_detail_photo_counter,
+                                        pagerState.currentPage + 1,
+                                        item.photoUrls.size,
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SurfaceWhite,
+                                    modifier = Modifier.padding(
+                                        horizontal = UpaharDimens.Space12,
+                                        vertical = 4.dp,
+                                    ),
                                 )
                             }
                         }
@@ -433,13 +463,16 @@ fun GiftDetailScreen(
                                     color = MaterialTheme.colorScheme.onBackground,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .padding(end = UpaharDimens.ItemSpacing),
+                                        .padding(end = if (showBelowStatusChip) UpaharDimens.ItemSpacing else 0.dp),
                                 )
-                                UpaharStatusChip(
-                                    label = stringResource(item.status.labelRes()),
-                                    tone = item.status.chipTone(),
-                                    icon = item.status.chipIcon(),
-                                )
+                                if (showBelowStatusChip) {
+                                    UpaharStatusChip(
+                                        label = stringResource(item.status.labelRes()),
+                                        tone = item.status.chipTone(),
+                                        icon = item.status.chipIcon(),
+                                        modifier = Modifier.testTag("gift_detail_below_status_chip"),
+                                    )
+                                }
                             }
 
                             // Info Row (Location, Condition, Category)
@@ -927,7 +960,9 @@ private fun GiftDetailBottomBar(
                 Surface(
                     shape = UpaharShapes.medium,
                     color = SurfaceAlt,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("gift_detail_unavailable_notice"),
                 ) {
                     Text(
                         text = stringResource(

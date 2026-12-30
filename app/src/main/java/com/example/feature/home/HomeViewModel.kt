@@ -1,13 +1,13 @@
 package com.example.feature.home
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.R
 import com.example.core.AppConfig
 import com.example.core.UserFacingError
 import com.example.core.mapThrowableToUserError
+import com.example.data.location.LocationFailureReason
 import com.example.data.location.LocationProvider
+import com.example.data.location.toLocationFailureReason
 import com.example.data.preferences.AreaPreset
 import com.example.data.preferences.DiscoveryPreferences
 import com.example.data.preferences.DiscoveryPreferencesDataStore
@@ -24,6 +24,7 @@ import com.example.domain.repository.ItemRepository
 import com.example.domain.repository.SafetyRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,7 +56,7 @@ data class HomeUiState(
     val filter: DiscoveryFilter = DiscoveryFilter(),
     val feedState: HomeFeedState = HomeFeedState.Loading,
     val isLocating: Boolean = false,
-    @param:StringRes val locationErrorRes: Int? = null,
+    val locationFailureReason: LocationFailureReason? = null,
     val showAreaSheet: Boolean = false,
 )
 
@@ -105,6 +106,7 @@ class HomeViewModel @Inject constructor(
     private var isSignedIn = false
     private var latestBlockedUserIds: Set<String> = emptySet()
     private var rawFetchedItems: List<DiscoveredGiftItem> = emptyList()
+    private var locationJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -267,18 +269,23 @@ class HomeViewModel @Inject constructor(
     }
 
     fun openAreaSheet() {
-        _uiState.update { it.copy(showAreaSheet = true, locationErrorRes = null) }
+        _uiState.update { it.copy(showAreaSheet = true, locationFailureReason = null) }
     }
 
     fun dismissAreaSheet() {
-        _uiState.update { it.copy(showAreaSheet = false, locationErrorRes = null) }
+        locationJob?.cancel()
+        locationJob = null
+        _uiState.update { it.copy(showAreaSheet = false, isLocating = false, locationFailureReason = null) }
     }
 
     fun selectAreaPreset(preset: AreaPreset) {
+        locationJob?.cancel()
+        locationJob = null
         _uiState.update {
             it.copy(
                 showAreaSheet = false,
-                locationErrorRes = null,
+                isLocating = false,
+                locationFailureReason = null,
                 filter = it.filter.copy(
                     areaLabel = preset.label,
                     centerLat = preset.latitudeApprox,
@@ -309,18 +316,21 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onLocationPermissionDenied() {
+        locationJob?.cancel()
+        locationJob = null
         _uiState.update {
             it.copy(
                 isLocating = false,
-                locationErrorRes = R.string.area_picker_permission_denied,
+                locationFailureReason = LocationFailureReason.PERMISSION_DENIED,
             )
         }
     }
 
     fun fetchCurrentApproximateLocation() {
         if (_uiState.value.isLocating) return
-        _uiState.update { it.copy(isLocating = true, locationErrorRes = null) }
-        viewModelScope.launch {
+        _uiState.update { it.copy(isLocating = true, locationFailureReason = null) }
+        locationJob?.cancel()
+        locationJob = viewModelScope.launch {
             val result = locationProvider.fetchApproximateLocation()
             result.fold(
                 onSuccess = { fix ->
@@ -328,7 +338,7 @@ class HomeViewModel @Inject constructor(
                         it.copy(
                             isLocating = false,
                             showAreaSheet = false,
-                            locationErrorRes = null,
+                            locationFailureReason = null,
                             filter = it.filter.copy(
                                 areaLabel = fix.areaLabel,
                                 centerLat = fix.latitudeApprox,
@@ -343,11 +353,11 @@ class HomeViewModel @Inject constructor(
                     )
                     refreshFeed(showFullLoading = false)
                 },
-                onFailure = {
+                onFailure = { error ->
                     _uiState.update {
                         it.copy(
                             isLocating = false,
-                            locationErrorRes = R.string.area_picker_location_failed,
+                            locationFailureReason = error.toLocationFailureReason(),
                         )
                     }
                 },

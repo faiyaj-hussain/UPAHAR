@@ -69,7 +69,7 @@ class ItemRepositoryImpl @Inject constructor(
                     bounds.map { bound ->
                         async {
                             val snapshot = db.collection(ITEMS_COLLECTION)
-                                .whereEqualTo("status", ItemStatus.AVAILABLE.wireValue)
+                                .whereIn("status", HOME_FEED_STATUS_WIRE_VALUES)
                                 .orderBy("geohash")
                                 .startAt(bound.startHash)
                                 .endAt(bound.endHash)
@@ -89,7 +89,7 @@ class ItemRepositoryImpl @Inject constructor(
             } else {
                 // Entire supported area (or no coordinates set yet): single-field status query
                 val snapshot = db.collection(ITEMS_COLLECTION)
-                    .whereEqualTo("status", ItemStatus.AVAILABLE.wireValue)
+                    .whereIn("status", HOME_FEED_STATUS_WIRE_VALUES)
                     .limit(limit.coerceAtLeast(30).toLong())
                     .get()
                     .await()
@@ -101,57 +101,7 @@ class ItemRepositoryImpl @Inject constructor(
                 }
             }
 
-            val discovered = rawItems
-                .asSequence()
-                .filter { it.status == ItemStatus.AVAILABLE }
-                .filter { item ->
-                    filter.categoryId == null || item.categoryId == filter.categoryId
-                }
-                .filter { item ->
-                    filter.condition == null || item.condition == filter.condition
-                }
-                .filter { item ->
-                    filter.query.isBlank() || SearchTokenizer.matchesQuery(
-                        titleLower = item.titleLower,
-                        searchTokens = item.searchTokens,
-                        query = filter.query,
-                    )
-                }
-                .map { item ->
-                    val distance = if (centerLat != null && centerLng != null) {
-                        GeohashUtils.haversineDistanceKm(
-                            lat1 = centerLat,
-                            lng1 = centerLng,
-                            lat2 = item.latitudeApprox,
-                            lng2 = item.longitudeApprox,
-                        )
-                    } else {
-                        null
-                    }
-                    DiscoveredGiftItem(item = item, distanceKm = distance)
-                }
-                .filter { entry ->
-                    // Uncertainty-aware approximate radius filter avoids hiding nearby gifts across ~1.1 km grid lines
-                    radiusKm == null ||
-                        centerLat == null ||
-                        entry.distanceKm == null ||
-                        GeohashUtils.isWithinApproximateRadius(
-                            coarseDistanceKm = entry.distanceKm,
-                            requestedRadiusKm = radiusKm.toDouble(),
-                            centerLat = centerLat,
-                        )
-                }
-                .toList()
-
-            val sorted = when (filter.sortOrder) {
-                DiscoverySortOrder.NEAREST -> discovered.sortedWith(
-                    compareBy<DiscoveredGiftItem> { it.distanceKm ?: Double.MAX_VALUE }
-                        .thenByDescending { it.item.createdAtEpochMillis ?: 0L }
-                )
-                DiscoverySortOrder.MOST_RECENT -> discovered.sortedByDescending {
-                    it.item.createdAtEpochMillis ?: 0L
-                }
-            }
+            val sorted = filterAndSortHomeFeedItems(rawItems = rawItems, filter = filter)
 
             Result.success(sorted)
         } catch (e: CancellationException) {
@@ -459,7 +409,78 @@ class ItemRepositoryImpl @Inject constructor(
         }
     }
 
-    private companion object {
-        const val ITEMS_COLLECTION = "items"
+    companion object {
+        private const val ITEMS_COLLECTION = "items"
+
+        internal val HOME_FEED_STATUSES: Set<ItemStatus> = setOf(
+            ItemStatus.AVAILABLE,
+            ItemStatus.RESERVED,
+        )
+
+        internal val HOME_FEED_STATUS_WIRE_VALUES: List<String> = listOf(
+            ItemStatus.AVAILABLE.wireValue,
+            ItemStatus.RESERVED.wireValue,
+        )
+
+        internal fun filterAndSortHomeFeedItems(
+            rawItems: List<GiftItem>,
+            filter: DiscoveryFilter,
+        ): List<DiscoveredGiftItem> {
+            val centerLat = filter.centerLat
+            val centerLng = filter.centerLng
+            val radiusKm = filter.radiusKm
+
+            val discovered = rawItems
+                .asSequence()
+                .filter { it.status in HOME_FEED_STATUSES }
+                .filter { item ->
+                    filter.categoryId == null || item.categoryId == filter.categoryId
+                }
+                .filter { item ->
+                    filter.condition == null || item.condition == filter.condition
+                }
+                .filter { item ->
+                    filter.query.isBlank() || SearchTokenizer.matchesQuery(
+                        titleLower = item.titleLower,
+                        searchTokens = item.searchTokens,
+                        query = filter.query,
+                    )
+                }
+                .map { item ->
+                    val distance = if (centerLat != null && centerLng != null) {
+                        GeohashUtils.haversineDistanceKm(
+                            lat1 = centerLat,
+                            lng1 = centerLng,
+                            lat2 = item.latitudeApprox,
+                            lng2 = item.longitudeApprox,
+                        )
+                    } else {
+                        null
+                    }
+                    DiscoveredGiftItem(item = item, distanceKm = distance)
+                }
+                .filter { entry ->
+                    // Uncertainty-aware approximate radius filter avoids hiding nearby gifts across ~1.1 km grid lines
+                    radiusKm == null ||
+                        centerLat == null ||
+                        entry.distanceKm == null ||
+                        GeohashUtils.isWithinApproximateRadius(
+                            coarseDistanceKm = entry.distanceKm,
+                            requestedRadiusKm = radiusKm.toDouble(),
+                            centerLat = centerLat,
+                        )
+                }
+                .toList()
+
+            return when (filter.sortOrder) {
+                DiscoverySortOrder.NEAREST -> discovered.sortedWith(
+                    compareBy<DiscoveredGiftItem> { it.distanceKm ?: Double.MAX_VALUE }
+                        .thenByDescending { it.item.createdAtEpochMillis ?: 0L }
+                )
+                DiscoverySortOrder.MOST_RECENT -> discovered.sortedByDescending {
+                    it.item.createdAtEpochMillis ?: 0L
+                }
+            }
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.example.feature.listing
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,11 +43,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.AppConfig
 import com.example.core.toStringRes
+import com.example.data.media.CameraCaptureOutcome
+import com.example.data.media.ListingCameraCaptureHelper
 import com.example.data.preferences.AreaPreset
 import com.example.domain.model.GiftCategory
 import com.example.domain.model.ItemCondition
@@ -101,25 +109,97 @@ fun CreateEditListingScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    var showPhotoSourceSheet by rememberSaveable { mutableStateOf(false) }
+    var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    var cameraErrorRes by rememberSaveable { mutableStateOf<Int?>(null) }
+
     // Zero-permission Android Photo Picker (single or multi depending on remaining slots)
     val multiPhotoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = AppConfig.MAX_LISTING_PHOTOS),
     ) { uris ->
-        if (uris.isNotEmpty()) onPhotosPicked(uris)
+        if (uris.isNotEmpty()) {
+            cameraErrorRes = null
+            onPhotosPicked(uris)
+        }
     }
 
     val singlePhotoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
-        if (uri != null) onPhotosPicked(listOf(uri))
+        if (uri != null) {
+            cameraErrorRes = null
+            onPhotosPicked(listOf(uri))
+        }
     }
 
-    val launchPhotoPicker: () -> Unit = {
+    // Zero-permission system camera handoff backed by scoped FileProvider cache subfolder
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { taken ->
+        val pending = pendingCameraUriString
+        pendingCameraUriString = null
+        when (
+            val outcome = ListingCameraCaptureHelper.handleCaptureResult(
+                context = context,
+                captured = taken,
+                pendingUriString = pending,
+            )
+        ) {
+            is CameraCaptureOutcome.Success -> {
+                cameraErrorRes = null
+                onPhotosPicked(listOf(outcome.uri))
+            }
+            CameraCaptureOutcome.Cancelled -> Unit
+            CameraCaptureOutcome.Failed -> {
+                cameraErrorRes = R.string.listing_camera_capture_failed
+            }
+        }
+    }
+
+    val openPhotoSourceSheet: () -> Unit = {
+        if (uiState.remainingPhotoSlots > 0 && !uiState.isSubmitting) {
+            cameraErrorRes = null
+            showPhotoSourceSheet = true
+        }
+    }
+
+    val launchGalleryPicker: () -> Unit = {
+        showPhotoSourceSheet = false
+        cameraErrorRes = null
         val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
         if (uiState.remainingPhotoSlots > 1) {
             multiPhotoLauncher.launch(request)
         } else if (uiState.remainingPhotoSlots == 1) {
             singlePhotoLauncher.launch(request)
+        }
+    }
+
+    val launchCameraCapture: () -> Unit = {
+        showPhotoSourceSheet = false
+        cameraErrorRes = null
+        if (uiState.remainingPhotoSlots > 0) {
+            if (!ListingCameraCaptureHelper.hasCameraApp(context)) {
+                cameraErrorRes = R.string.listing_camera_unavailable
+            } else {
+                val uri = ListingCameraCaptureHelper.createCaptureUri(context)
+                if (uri == null) {
+                    cameraErrorRes = R.string.listing_camera_capture_failed
+                } else {
+                    pendingCameraUriString = uri.toString()
+                    try {
+                        takePictureLauncher.launch(uri)
+                    } catch (_: ActivityNotFoundException) {
+                        pendingCameraUriString = null
+                        ListingCameraCaptureHelper.deleteTempFileForUri(context, uri)
+                        cameraErrorRes = R.string.listing_camera_unavailable
+                    } catch (_: SecurityException) {
+                        pendingCameraUriString = null
+                        ListingCameraCaptureHelper.deleteTempFileForUri(context, uri)
+                        cameraErrorRes = R.string.listing_camera_capture_failed
+                    }
+                }
+            }
         }
     }
 
@@ -283,7 +363,7 @@ fun CreateEditListingScreen(
                         if (uiState.photos.isEmpty()) {
                             // Large inviting dropzone when no photos have been selected yet
                             Surface(
-                                onClick = launchPhotoPicker,
+                                onClick = openPhotoSourceSheet,
                                 enabled = !uiState.isSubmitting,
                                 shape = UpaharShapes.medium,
                                 color = if (uiState.photosError) {
@@ -377,7 +457,7 @@ fun CreateEditListingScreen(
                                 if (uiState.remainingPhotoSlots > 0) {
                                     item(key = "add_photo_tile") {
                                         Surface(
-                                            onClick = launchPhotoPicker,
+                                            onClick = openPhotoSourceSheet,
                                             enabled = !uiState.isSubmitting,
                                             shape = UpaharShapes.medium,
                                             color = SoftGreen,
@@ -422,6 +502,15 @@ fun CreateEditListingScreen(
                                     }
                                 }
                             }
+                        }
+
+                        if (cameraErrorRes != null) {
+                            Text(
+                                text = stringResource(cameraErrorRes!!),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.testTag("listing_camera_error_text"),
+                            )
                         }
 
                         if (uiState.photosError) {
@@ -685,13 +774,21 @@ fun CreateEditListingScreen(
         }
     }
 
+    if (showPhotoSourceSheet && uiState.remainingPhotoSlots > 0) {
+        PhotoSourceBottomSheet(
+            onDismiss = { showPhotoSourceSheet = false },
+            onTakePhoto = launchCameraCapture,
+            onChooseFromGallery = launchGalleryPicker,
+        )
+    }
+
     if (uiState.showAreaSheet) {
         AreaPickerBottomSheet(
             currentAreaLabel = uiState.areaLabel,
             currentRadiusKm = null,
             showRadiusPicker = false,
             isLocating = uiState.isLocating,
-            locationErrorRes = uiState.locationErrorRes,
+            locationFailureReason = uiState.locationFailureReason,
             onDismiss = onDismissAreaSheet,
             onRequestCurrentLocation = onRequestCurrentLocation,
             onPermissionDenied = onLocationPermissionDenied,

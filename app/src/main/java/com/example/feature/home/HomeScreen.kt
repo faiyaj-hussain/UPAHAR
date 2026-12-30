@@ -449,7 +449,7 @@ fun HomeScreen(
             currentRadiusKm = filter.radiusKm,
             showRadiusPicker = true,
             isLocating = uiState.isLocating,
-            locationErrorRes = uiState.locationErrorRes,
+            locationFailureReason = uiState.locationFailureReason,
             onDismiss = onDismissAreaSheet,
             onRequestCurrentLocation = onRequestCurrentLocation,
             onPermissionDenied = onLocationPermissionDenied,
