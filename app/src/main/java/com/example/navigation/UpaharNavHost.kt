@@ -4,7 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -36,6 +35,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -86,6 +87,13 @@ import com.example.feature.request.RequestGiftScreen
 import com.example.feature.request.RequestGiftViewModel
 import com.example.feature.safety.BlockedUsersScreen
 import com.example.feature.safety.DeleteAccountScreen
+import com.example.ui.components.rememberAnimationsEnabled
+import com.example.ui.components.upaharNavEnter
+import com.example.ui.components.upaharNavExit
+import com.example.ui.components.upaharNavPopEnter
+import com.example.ui.components.upaharNavPopExit
+import com.example.ui.components.upaharTabEnter
+import com.example.ui.components.upaharTabExit
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.SoftGreen
 import kotlinx.coroutines.launch
@@ -136,9 +144,15 @@ fun AuthNavHost(
         authViewModel.attemptSilentSignInIfNeeded(context)
     }
 
+    val animationsEnabled = rememberAnimationsEnabled()
+
     NavHost(
         navController = navController,
         startDestination = UpaharRoute.Onboarding,
+        enterTransition = { upaharNavEnter(animationsEnabled) },
+        exitTransition = { upaharNavExit(animationsEnabled) },
+        popEnterTransition = { upaharNavPopEnter(animationsEnabled) },
+        popExitTransition = { upaharNavPopExit(animationsEnabled) },
         modifier = modifier.fillMaxSize(),
     ) {
         composable<UpaharRoute.Onboarding> {
@@ -331,50 +345,54 @@ fun AuthenticatedNavHost(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Column {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                        ) {
-                            TopLevelTabs.forEach { tab ->
-                                val selected = currentDestination?.hasRoute(tab.route::class) == true
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = {
-                                        navController.navigate(tab.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                saveState = true
-                                            }
-                                            launchSingleTop = true
-                                            restoreState = true
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 10.dp,
+                    tonalElevation = 0.dp,
+                ) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp,
+                    ) {
+                        TopLevelTabs.forEach { tab ->
+                            val selected = currentDestination?.hasRoute(tab.route::class) == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    navController.navigate(tab.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
                                         }
-                                    },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = stringResource(tab.labelRes),
-                                            style = MaterialTheme.typography.labelMedium,
-                                        )
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = SoftGreen,
-                                        unselectedIconColor = InkMuted,
-                                        unselectedTextColor = InkMuted,
-                                    ),
-                                    modifier = Modifier.testTag(tab.testTag),
-                                )
-                            }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = null,
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = stringResource(tab.labelRes),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = SoftGreen,
+                                    unselectedIconColor = InkMuted,
+                                    unselectedTextColor = InkMuted,
+                                ),
+                                modifier = Modifier.testTag(tab.testTag),
+                            )
                         }
                     }
                 }
@@ -382,12 +400,45 @@ fun AuthenticatedNavHost(
         },
         modifier = modifier.fillMaxSize(),
     ) { innerPadding ->
+        val animationsEnabled = rememberAnimationsEnabled()
+        val isTopLevelRoute: (androidx.navigation.NavDestination?) -> Boolean = { dest ->
+            TopLevelTabs.any { tab -> dest?.hasRoute(tab.route::class) == true }
+        }
+
         NavHost(
             navController = navController,
             startDestination = UpaharRoute.Home,
+            enterTransition = {
+                if (isTopLevelRoute(initialState.destination) && isTopLevelRoute(targetState.destination)) {
+                    upaharTabEnter(animationsEnabled)
+                } else {
+                    upaharNavEnter(animationsEnabled)
+                }
+            },
+            exitTransition = {
+                if (isTopLevelRoute(initialState.destination) && isTopLevelRoute(targetState.destination)) {
+                    upaharTabExit(animationsEnabled)
+                } else {
+                    upaharNavExit(animationsEnabled)
+                }
+            },
+            popEnterTransition = {
+                if (isTopLevelRoute(initialState.destination) && isTopLevelRoute(targetState.destination)) {
+                    upaharTabEnter(animationsEnabled)
+                } else {
+                    upaharNavPopEnter(animationsEnabled)
+                }
+            },
+            popExitTransition = {
+                if (isTopLevelRoute(initialState.destination) && isTopLevelRoute(targetState.destination)) {
+                    upaharTabExit(animationsEnabled)
+                } else {
+                    upaharNavPopExit(animationsEnabled)
+                }
+            },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(bottom = innerPadding.calculateBottomPadding()),
         ) {
             composable<UpaharRoute.Home> {
                 HomeScreen(

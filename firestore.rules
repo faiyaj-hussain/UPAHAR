@@ -25,9 +25,18 @@ service cloud.firestore {
       return resource.data;
     }
 
+    function isUserActive(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid)) &&
+             get(/databases/$(database)/documents/users/$(uid)).data.status == 'active';
+    }
+
     function isActiveUser() {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+      return isUserActive(request.auth.uid);
+    }
+
+    function isNotBlockedEitherWay(uidA, uidB) {
+      return !exists(/databases/$(database)/documents/users/$(uidA)/blocks/$(uidB)) &&
+             !exists(/databases/$(database)/documents/users/$(uidB)/blocks/$(uidA));
     }
 
     // --- Validation Blueprints ---
@@ -46,6 +55,7 @@ service cloud.firestore {
              data.receivedCount is int &&
              data.receivedCount >= 0 &&
              data.status in ['active', 'suspended', 'deletion_pending'] &&
+             (!('lastHandoffItemId' in data) || isValidId(data.lastHandoffItemId)) &&
              data.createdAt is timestamp &&
              data.createdAt <= request.time &&
              data.updatedAt is timestamp &&
@@ -60,6 +70,22 @@ service cloud.firestore {
              data.phoneE164.size() <= 20 &&
              data.phoneE164.matches('^\\+[1-9][0-9]{6,14}$') &&
              data.preferredMethod in ['whatsapp', 'call', 'sms'] &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSharedContact(data) {
+      return data.uid is string &&
+             isValidId(data.uid) &&
+             data.phoneE164 is string &&
+             data.phoneE164.size() >= 8 &&
+             data.phoneE164.size() <= 20 &&
+             data.phoneE164.matches('^\\+[1-9][0-9]{6,14}$') &&
+             data.preferredMethod in ['whatsapp', 'call', 'sms'] &&
+             data.participantName is string &&
+             data.participantName.size() >= 1 &&
+             data.participantName.size() <= 60 &&
+             data.participantRole in ['owner', 'recipient'] &&
              data.updatedAt is timestamp &&
              data.updatedAt <= request.time;
     }
@@ -124,6 +150,323 @@ service cloud.firestore {
              data.updatedAt <= request.time;
     }
 
+    function isValidRequest(data) {
+      return data.itemId is string &&
+             isValidId(data.itemId) &&
+             data.itemTitle is string &&
+             data.itemTitle.size() >= 3 &&
+             data.itemTitle.size() <= 80 &&
+             (!('itemPhotoUrl' in data) || (data.itemPhotoUrl is string && data.itemPhotoUrl.size() <= 1024)) &&
+             data.ownerId is string &&
+             isValidId(data.ownerId) &&
+             data.requesterId is string &&
+             isValidId(data.requesterId) &&
+             data.requesterName is string &&
+             data.requesterName.size() >= 2 &&
+             data.requesterName.size() <= 60 &&
+             (!('requesterPhotoUrl' in data) || (data.requesterPhotoUrl is string && data.requesterPhotoUrl.size() <= 500)) &&
+             data.message is string &&
+             data.message.size() >= 10 &&
+             data.message.size() <= 300 &&
+             data.status in ['pending', 'selected', 'declined', 'cancelled', 'completed', 'expired'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidContactShare(data) {
+      return data.requestId is string &&
+             isValidId(data.requestId) &&
+             data.itemId is string &&
+             isValidId(data.itemId) &&
+             data.itemTitle is string &&
+             data.itemTitle.size() >= 1 &&
+             data.itemTitle.size() <= 80 &&
+             (!('itemPhotoUrl' in data) || (data.itemPhotoUrl is string && data.itemPhotoUrl.size() <= 1024)) &&
+             data.ownerId is string &&
+             isValidId(data.ownerId) &&
+             data.ownerName is string &&
+             data.ownerName.size() >= 1 &&
+             data.ownerName.size() <= 60 &&
+             data.requesterId is string &&
+             isValidId(data.requesterId) &&
+             data.requesterName is string &&
+             data.requesterName.size() >= 1 &&
+             data.requesterName.size() <= 60 &&
+             data.ownerConsent is bool &&
+             data.requesterConsent is bool &&
+             data.ownerHasContact is bool &&
+             data.requesterHasContact is bool &&
+             data.status in ['waiting_for_consent', 'ready', 'closed', 'revoked'] &&
+             (!('readyAt' in data) || (data.readyAt is timestamp && data.readyAt <= request.time)) &&
+             (!('closedAt' in data) || (data.closedAt is timestamp && data.closedAt <= request.time)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // --- Atomic Workflow Helpers ---
+
+    function isOwnerHandoffCounterIncrement(uid) {
+      let itemId = incoming().lastHandoffItemId;
+      let itemBefore = get(/databases/$(database)/documents/items/$(itemId)).data;
+      let itemAfter = getAfter(/databases/$(database)/documents/items/$(itemId)).data;
+      return request.auth.uid == uid &&
+             incoming().givenCount == existing().givenCount + 1 &&
+             incoming().receivedCount == existing().receivedCount &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'givenCount', 'lastHandoffItemId', 'updatedAt'
+             ]) &&
+             itemBefore.ownerId == uid &&
+             itemBefore.status == 'reserved' &&
+             itemAfter.status == 'given';
+    }
+
+    function isRecipientHandoffCounterIncrement(uid) {
+      let itemId = incoming().lastHandoffItemId;
+      let itemBefore = get(/databases/$(database)/documents/items/$(itemId)).data;
+      let itemAfter = getAfter(/databases/$(database)/documents/items/$(itemId)).data;
+      return incoming().receivedCount == existing().receivedCount + 1 &&
+             incoming().givenCount == existing().givenCount &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'receivedCount', 'lastHandoffItemId', 'updatedAt'
+             ]) &&
+             itemBefore.ownerId == request.auth.uid &&
+             itemBefore.selectedRecipientId == uid &&
+             itemBefore.status == 'reserved' &&
+             itemAfter.status == 'given';
+    }
+
+    function canReserveItem(itemId) {
+      let selReqId = incoming().selectedRequestId;
+      let selRecipientId = incoming().selectedRecipientId;
+      let reqBefore = get(/databases/$(database)/documents/requests/$(selReqId)).data;
+      let reqAfter = getAfter(/databases/$(database)/documents/requests/$(selReqId)).data;
+      return selReqId == (itemId + '_' + selRecipientId) &&
+             selRecipientId != existing().ownerId &&
+             incoming().requestCount == 1 &&
+             incoming().reservationExpiresAt is timestamp &&
+             incoming().reservationExpiresAt > request.time &&
+             incoming().reservationExpiresAt <= request.time + duration.value(74, 'h') &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'status', 'selectedRequestId', 'selectedRecipientId',
+               'reservationExpiresAt', 'requestCount', 'updatedAt'
+             ]) &&
+             reqBefore.status == 'pending' &&
+             reqBefore.itemId == itemId &&
+             reqBefore.ownerId == request.auth.uid &&
+             reqBefore.requesterId == selRecipientId &&
+             reqAfter.status == 'selected' &&
+             get(/databases/$(database)/documents/users/$(selRecipientId)).data.status == 'active' &&
+             isNotBlockedEitherWay(request.auth.uid, selRecipientId);
+    }
+
+    function canReleaseReservedItem() {
+      let selReqId = existing().selectedRequestId;
+      let reqBefore = get(/databases/$(database)/documents/requests/$(selReqId)).data;
+      let reqAfter = getAfter(/databases/$(database)/documents/requests/$(selReqId)).data;
+      return (existing().ownerId == request.auth.uid || existing().selectedRecipientId == request.auth.uid) &&
+             !('selectedRequestId' in incoming()) &&
+             !('selectedRecipientId' in incoming()) &&
+             !('reservationExpiresAt' in incoming()) &&
+             incoming().requestCount == 0 &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'status', 'selectedRequestId', 'selectedRecipientId',
+               'reservationExpiresAt', 'requestCount', 'updatedAt'
+             ]) &&
+             reqBefore.status == 'selected' &&
+             reqAfter.status == 'cancelled' &&
+             (
+               !exists(/databases/$(database)/documents/contactShares/$(selReqId)) ||
+               get(/databases/$(database)/documents/contactShares/$(selReqId)).data.status == 'closed' ||
+               getAfter(/databases/$(database)/documents/contactShares/$(selReqId)).data.status == 'closed'
+             );
+    }
+
+    function canCompleteReservedItem() {
+      let selReqId = existing().selectedRequestId;
+      let selRecipientId = existing().selectedRecipientId;
+      let reqBefore = get(/databases/$(database)/documents/requests/$(selReqId)).data;
+      let reqAfter = getAfter(/databases/$(database)/documents/requests/$(selReqId)).data;
+      return existing().ownerId == request.auth.uid &&
+             incoming().requestCount == existing().requestCount &&
+             incoming().get('selectedRequestId', null) == existing().get('selectedRequestId', null) &&
+             incoming().get('selectedRecipientId', null) == existing().get('selectedRecipientId', null) &&
+             incoming().get('reservationExpiresAt', null) == existing().get('reservationExpiresAt', null) &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+             (!('reservationExpiresAt' in existing()) ||
+               existing().reservationExpiresAt == null ||
+               existing().reservationExpiresAt > request.time) &&
+             reqBefore.status == 'selected' &&
+             reqAfter.status == 'completed' &&
+             (
+               !exists(/databases/$(database)/documents/contactShares/$(selReqId)) ||
+               get(/databases/$(database)/documents/contactShares/$(selReqId)).data.status == 'closed' ||
+               getAfter(/databases/$(database)/documents/contactShares/$(selReqId)).data.status == 'closed'
+             ) &&
+             isNotBlockedEitherWay(request.auth.uid, selRecipientId);
+    }
+
+    function canSelectRequest(requestId) {
+      let itemAfter = getAfter(/databases/$(database)/documents/items/$(existing().itemId)).data;
+      return existing().ownerId == request.auth.uid &&
+             existing().status == 'pending' &&
+             incoming().status == 'selected' &&
+             itemAfter.status == 'reserved' &&
+             itemAfter.selectedRequestId == requestId &&
+             itemAfter.selectedRecipientId == existing().requesterId &&
+             existsAfter(/databases/$(database)/documents/contactShares/$(requestId));
+    }
+
+    function canReleaseSelectedRequest(requestId) {
+      let itemBefore = get(/databases/$(database)/documents/items/$(existing().itemId)).data;
+      let itemAfter = getAfter(/databases/$(database)/documents/items/$(existing().itemId)).data;
+      return (existing().ownerId == request.auth.uid || existing().requesterId == request.auth.uid) &&
+             existing().status == 'selected' &&
+             incoming().status == 'cancelled' &&
+             itemBefore.status == 'reserved' &&
+             itemBefore.selectedRequestId == requestId &&
+             itemAfter.status == 'available';
+    }
+
+    function canCompleteSelectedRequest(requestId) {
+      let itemBefore = get(/databases/$(database)/documents/items/$(existing().itemId)).data;
+      let itemAfter = getAfter(/databases/$(database)/documents/items/$(existing().itemId)).data;
+      return existing().ownerId == request.auth.uid &&
+             existing().status == 'selected' &&
+             incoming().status == 'completed' &&
+             itemBefore.status == 'reserved' &&
+             itemBefore.selectedRequestId == requestId &&
+             itemAfter.status == 'given';
+    }
+
+    function isActiveReservedItemForShare(itemId, requestId) {
+      let item = get(/databases/$(database)/documents/items/$(itemId)).data;
+      return item.status == 'reserved' &&
+             item.selectedRequestId == requestId &&
+             (!('reservationExpiresAt' in item) ||
+               item.reservationExpiresAt == null ||
+               item.reservationExpiresAt > request.time);
+    }
+
+    function isValidConsentStatusTransition() {
+      let bothReady = incoming().ownerConsent == true &&
+                      incoming().requesterConsent == true &&
+                      incoming().ownerHasContact == true &&
+                      incoming().requesterHasContact == true;
+      return (bothReady &&
+                incoming().status == 'ready' &&
+                'readyAt' in incoming() &&
+                incoming().readyAt is timestamp &&
+                incoming().readyAt <= request.time) ||
+             (!bothReady &&
+                incoming().status == 'waiting_for_consent' &&
+                !('readyAt' in incoming()));
+    }
+
+    function canOwnerUpdateConsent(requestId) {
+      return existing().ownerId == request.auth.uid &&
+             existing().status == 'waiting_for_consent' &&
+             incoming().requesterConsent == existing().requesterConsent &&
+             incoming().requesterHasContact == existing().requesterHasContact &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'ownerConsent', 'ownerHasContact', 'status', 'readyAt', 'updatedAt'
+             ]) &&
+             (
+               !incoming().ownerConsent ||
+               (
+                 incoming().ownerHasContact == true &&
+                 exists(/databases/$(database)/documents/privateContacts/$(request.auth.uid)) &&
+                 existsAfter(/databases/$(database)/documents/contactShares/$(requestId)/sharedContacts/$(request.auth.uid))
+               )
+             ) &&
+             isValidConsentStatusTransition() &&
+             isActiveReservedItemForShare(existing().itemId, requestId) &&
+             isNotBlockedEitherWay(existing().ownerId, existing().requesterId);
+    }
+
+    function canRequesterUpdateConsent(requestId) {
+      return existing().requesterId == request.auth.uid &&
+             existing().status == 'waiting_for_consent' &&
+             incoming().ownerConsent == existing().ownerConsent &&
+             incoming().ownerHasContact == existing().ownerHasContact &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'requesterConsent', 'requesterHasContact', 'status', 'readyAt', 'updatedAt'
+             ]) &&
+             (
+               !incoming().requesterConsent ||
+               (
+                 incoming().requesterHasContact == true &&
+                 exists(/databases/$(database)/documents/privateContacts/$(request.auth.uid)) &&
+                 existsAfter(/databases/$(database)/documents/contactShares/$(requestId)/sharedContacts/$(request.auth.uid))
+               )
+             ) &&
+             isValidConsentStatusTransition() &&
+             isActiveReservedItemForShare(existing().itemId, requestId) &&
+             isNotBlockedEitherWay(existing().ownerId, existing().requesterId);
+    }
+
+    function canCloseContactShare() {
+      let itemAfter = getAfter(/databases/$(database)/documents/items/$(existing().itemId)).data;
+      return (existing().ownerId == request.auth.uid || existing().requesterId == request.auth.uid) &&
+             existing().status in ['waiting_for_consent', 'ready'] &&
+             incoming().status == 'closed' &&
+             incoming().ownerConsent == existing().ownerConsent &&
+             incoming().requesterConsent == existing().requesterConsent &&
+             incoming().ownerHasContact == existing().ownerHasContact &&
+             incoming().requesterHasContact == existing().requesterHasContact &&
+             'closedAt' in incoming() &&
+             incoming().closedAt is timestamp &&
+             incoming().closedAt <= request.time &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'status', 'closedAt', 'updatedAt'
+             ]) &&
+             itemAfter.status in ['available', 'given'];
+    }
+
+    function canOtherReadSharedContact(requestId, participantUid) {
+      let share = get(/databases/$(database)/documents/contactShares/$(requestId)).data;
+      let item = get(/databases/$(database)/documents/items/$(share.itemId)).data;
+      return isActiveUser() &&
+             share.status == 'ready' &&
+             share.ownerConsent == true &&
+             share.requesterConsent == true &&
+             (
+               (share.ownerId == request.auth.uid && share.requesterId == participantUid) ||
+               (share.requesterId == request.auth.uid && share.ownerId == participantUid)
+             ) &&
+             item.status == 'reserved' &&
+             item.selectedRequestId == requestId &&
+             (!('reservationExpiresAt' in item) ||
+               item.reservationExpiresAt == null ||
+               item.reservationExpiresAt > request.time) &&
+             get(/databases/$(database)/documents/users/$(participantUid)).data.status == 'active' &&
+             isNotBlockedEitherWay(share.ownerId, share.requesterId);
+    }
+
+    function canWriteOwnSharedContact(requestId, participantUid) {
+      let share = get(/databases/$(database)/documents/contactShares/$(requestId)).data;
+      return isActiveUser() &&
+             request.auth.uid == participantUid &&
+             incoming().keys().hasAll([
+               'uid', 'phoneE164', 'preferredMethod',
+               'participantName', 'participantRole', 'updatedAt'
+             ]) &&
+             incoming().keys().hasOnly([
+               'uid', 'phoneE164', 'preferredMethod',
+               'participantName', 'participantRole', 'updatedAt'
+             ]) &&
+             isValidSharedContact(incoming()) &&
+             incoming().uid == participantUid &&
+             share.status == 'waiting_for_consent' &&
+             (
+               (share.ownerId == participantUid && incoming().participantRole == 'owner') ||
+               (share.requesterId == participantUid && incoming().participantRole == 'recipient')
+             );
+    }
+
     // --- Public User Profiles (/users/{uid}) ---
     // Contains ZERO PII (no email, phone number, or exact address).
     match /users/{uid} {
@@ -153,21 +496,34 @@ service cloud.firestore {
                        incoming().receivedCount == 0 &&
                        incoming().status == 'active';
 
-      // Update: active owner may modify ONLY safe public profile fields.
-      // Counters, status, uid, and createdAt are strictly immutable from clients.
+      // Update: active owner may modify ONLY safe public profile fields,
+      // OR counters may increment by +1 strictly when atomically paired with a
+      // verified reserved -> given handoff transition on items/{lastHandoffItemId}.
       allow update: if isSignedIn() &&
                        isValidId(uid) &&
-                       request.auth.uid == uid &&
                        isValidUserProfile(incoming()) &&
                        existing().status == 'active' &&
                        incoming().uid == existing().uid &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().givenCount == existing().givenCount &&
-                       incoming().receivedCount == existing().receivedCount &&
                        incoming().status == existing().status &&
-                       incoming().diff(existing()).affectedKeys().hasOnly([
-                         'displayName', 'photoUrl', 'areaLabel', 'updatedAt'
-                       ]);
+                       (
+                         (
+                           request.auth.uid == uid &&
+                           incoming().givenCount == existing().givenCount &&
+                           incoming().receivedCount == existing().receivedCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'displayName', 'photoUrl', 'areaLabel', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           'lastHandoffItemId' in incoming() &&
+                           isValidId(incoming().lastHandoffItemId) &&
+                           (
+                             isOwnerHandoffCounterIncrement(uid) ||
+                             isRecipientHandoffCounterIncrement(uid)
+                           )
+                         )
+                       );
 
       // Hard client deletion prohibited; account deletion runs via backend Cloud Function (M5)
       allow delete: if false;
@@ -229,8 +585,7 @@ service cloud.firestore {
     }
 
     // --- Isolated Private Contacts (/privateContacts/{uid}) ---
-    // Strictly owner-only in Firestore Rules. Cross-party delivery after mutual consent
-    // runs exclusively through the getAuthorizedContact Cloud Function callable.
+    // Strictly owner-only in Firestore Rules at all times.
     match /privateContacts/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
       allow list: if false;
@@ -274,7 +629,6 @@ service cloud.firestore {
       allow list: if isSignedIn();
 
       // Create: active owner creates an available listing with safe defaults only.
-      // Server-controlled reservation/selection fields cannot be set by client.
       allow create: if isSignedIn() &&
                        isValidId(itemId) &&
                        isActiveUser() &&
@@ -295,24 +649,29 @@ service cloud.firestore {
                        ]) &&
                        isValidItem(incoming());
 
-      // Update: active owner may edit safe listing content while available/reserved,
-      // OR soft-remove (status -> 'removed'). Terminal 'given' and 'removed' listings
-      // are immutable from clients. Server controls reserved/given/requestCount/selection.
+      // Update:
+      // 1. Active owner edits safe listing content while available/reserved.
+      // 2. Active owner soft-removes listing (status -> 'removed').
+      // 3. Active owner reserves an available listing atomically with selecting one pending request.
+      // 4. Active owner or selected recipient releases a reserved listing atomically with cancelling the selected request.
+      // 5. Active owner confirms handoff (reserved -> given) atomically with completing the selected request.
+      // 6. Active owner decrements requestCount on own available listing when declining a request.
+      // Terminal 'given' and 'removed' listings are strictly immutable from clients.
       allow update: if isSignedIn() &&
                        isValidId(itemId) &&
                        isActiveUser() &&
-                       existing().ownerId == request.auth.uid &&
                        existing().status in ['available', 'reserved'] &&
                        isValidItem(incoming()) &&
                        incoming().ownerId == existing().ownerId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().requestCount == existing().requestCount &&
-                       incoming().get('selectedRequestId', null) == existing().get('selectedRequestId', null) &&
-                       incoming().get('selectedRecipientId', null) == existing().get('selectedRecipientId', null) &&
-                       incoming().get('reservationExpiresAt', null) == existing().get('reservationExpiresAt', null) &&
                        (
                          (
+                           existing().ownerId == request.auth.uid &&
                            incoming().status == existing().status &&
+                           incoming().requestCount == existing().requestCount &&
+                           incoming().get('selectedRequestId', null) == existing().get('selectedRequestId', null) &&
+                           incoming().get('selectedRecipientId', null) == existing().get('selectedRecipientId', null) &&
+                           incoming().get('reservationExpiresAt', null) == existing().get('reservationExpiresAt', null) &&
                            incoming().diff(existing()).affectedKeys().hasOnly([
                              'ownerName', 'ownerPhotoUrl', 'title', 'titleLower',
                              'searchTokens', 'description', 'categoryId', 'condition',
@@ -321,9 +680,54 @@ service cloud.firestore {
                            ])
                          ) ||
                          (
+                           existing().ownerId == request.auth.uid &&
                            incoming().status == 'removed' &&
+                           incoming().requestCount == existing().requestCount &&
+                           incoming().get('selectedRequestId', null) == existing().get('selectedRequestId', null) &&
+                           incoming().get('selectedRecipientId', null) == existing().get('selectedRecipientId', null) &&
+                           incoming().get('reservationExpiresAt', null) == existing().get('reservationExpiresAt', null) &&
                            incoming().diff(existing()).affectedKeys().hasOnly([
                              'status', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           existing().status == 'available' &&
+                           incoming().status == 'reserved' &&
+                           'selectedRequestId' in incoming() &&
+                           isValidId(incoming().selectedRequestId) &&
+                           'selectedRecipientId' in incoming() &&
+                           isValidId(incoming().selectedRecipientId) &&
+                           'reservationExpiresAt' in incoming() &&
+                           canReserveItem(itemId)
+                         ) ||
+                         (
+                           existing().status == 'reserved' &&
+                           incoming().status == 'available' &&
+                           'selectedRequestId' in existing() &&
+                           isValidId(existing().selectedRequestId) &&
+                           canReleaseReservedItem()
+                         ) ||
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           existing().status == 'reserved' &&
+                           incoming().status == 'given' &&
+                           'selectedRequestId' in existing() &&
+                           isValidId(existing().selectedRequestId) &&
+                           'selectedRecipientId' in existing() &&
+                           isValidId(existing().selectedRecipientId) &&
+                           canCompleteReservedItem()
+                         ) ||
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           existing().status == 'available' &&
+                           incoming().status == 'available' &&
+                           incoming().requestCount < existing().requestCount &&
+                           incoming().get('selectedRequestId', null) == existing().get('selectedRequestId', null) &&
+                           incoming().get('selectedRecipientId', null) == existing().get('selectedRecipientId', null) &&
+                           incoming().get('reservationExpiresAt', null) == existing().get('reservationExpiresAt', null) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'requestCount', 'updatedAt'
                            ])
                          )
                        );
@@ -335,36 +739,6 @@ service cloud.firestore {
     // --- Gift Requests (/requests/{requestId}) ---
     // Deterministic document ID: {itemId}_{requesterId}.
     // Contains zero private phone numbers or exact pickup addresses.
-    function isValidRequest(data) {
-      return data.itemId is string &&
-             isValidId(data.itemId) &&
-             data.itemTitle is string &&
-             data.itemTitle.size() >= 3 &&
-             data.itemTitle.size() <= 80 &&
-             (!('itemPhotoUrl' in data) || (data.itemPhotoUrl is string && data.itemPhotoUrl.size() <= 1024)) &&
-             data.ownerId is string &&
-             isValidId(data.ownerId) &&
-             data.requesterId is string &&
-             isValidId(data.requesterId) &&
-             data.requesterName is string &&
-             data.requesterName.size() >= 2 &&
-             data.requesterName.size() <= 60 &&
-             (!('requesterPhotoUrl' in data) || (data.requesterPhotoUrl is string && data.requesterPhotoUrl.size() <= 500)) &&
-             data.message is string &&
-             data.message.size() >= 10 &&
-             data.message.size() <= 300 &&
-             data.status in ['pending', 'selected', 'declined', 'cancelled', 'completed', 'expired'] &&
-             data.createdAt is timestamp &&
-             data.createdAt <= request.time &&
-             data.updatedAt is timestamp &&
-             data.updatedAt <= request.time;
-    }
-
-    function isNotBlockedEitherWay(uidA, uidB) {
-      return !exists(/databases/$(database)/documents/users/$(uidA)/blocks/$(uidB)) &&
-             !exists(/databases/$(database)/documents/users/$(uidB)/blocks/$(uidA));
-    }
-
     match /requests/{requestId} {
       // Participants (owner or requester) may read an existing request.
       // When checking a non-existent deterministic doc {itemId}_{uid}, only the requester
@@ -403,17 +777,43 @@ service cloud.firestore {
                        get(/databases/$(database)/documents/items/$(incoming().itemId)).data.ownerId == incoming().ownerId &&
                        isNotBlockedEitherWay(request.auth.uid, incoming().ownerId);
 
-      // Update: direct client update is strictly limited to requester cancelling their own
-      // PENDING request. Selecting, declining, releasing a selected reservation, expiring,
-      // and confirming handoff run exclusively through trusted Cloud Functions.
+      // Update: strictly validates role, state transition, and atomic cross-document invariants.
+      // Only 'status' and 'updatedAt' may ever change after creation.
       allow update: if isSignedIn() &&
                        isValidId(requestId) &&
                        isActiveUser() &&
-                       existing().requesterId == request.auth.uid &&
-                       existing().status == 'pending' &&
-                       incoming().status == 'cancelled' &&
                        isValidRequest(incoming()) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                       (
+                         (
+                           existing().requesterId == request.auth.uid &&
+                           existing().status == 'pending' &&
+                           incoming().status == 'cancelled'
+                         ) ||
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           existing().status == 'pending' &&
+                           incoming().status == 'declined'
+                         ) ||
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           existing().status == 'pending' &&
+                           incoming().status == 'selected' &&
+                           canSelectRequest(requestId)
+                         ) ||
+                         (
+                           (existing().ownerId == request.auth.uid || existing().requesterId == request.auth.uid) &&
+                           existing().status == 'selected' &&
+                           incoming().status == 'cancelled' &&
+                           canReleaseSelectedRequest(requestId)
+                         ) ||
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           existing().status == 'selected' &&
+                           incoming().status == 'completed' &&
+                           canCompleteSelectedRequest(requestId)
+                         )
+                       );
 
       // Hard client deletion of request records is strictly prohibited.
       allow delete: if false;
@@ -421,8 +821,7 @@ service cloud.firestore {
 
     // --- Mutual-Consent Contact Shares (/contactShares/{requestId}) ---
     // Keyed 1:1 with the selected requestId. Contains ZERO raw phone numbers.
-    // All creations, consent updates, ready finalization, and closures run exclusively
-    // through trusted Cloud Functions so clients can never forge consent or status == 'ready'.
+    // All transitions enforce strict per-role consent isolation and atomic pairing with items/requests.
     match /contactShares/{requestId} {
       allow get: if isSignedIn() && isValidId(requestId) && (
         (resource != null && (resource.data.ownerId == request.auth.uid || resource.data.requesterId == request.auth.uid)) ||
@@ -437,7 +836,92 @@ service cloud.firestore {
         resource.data.requesterId == request.auth.uid
       );
 
-      allow create, update, delete: if false;
+      // Create: active owner initializes strictly in waiting_for_consent atomically with selecting recipient.
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isActiveUser() &&
+                       incoming().keys().hasAll([
+                         'requestId', 'itemId', 'itemTitle', 'ownerId', 'ownerName',
+                         'requesterId', 'requesterName', 'ownerConsent', 'requesterConsent',
+                         'ownerHasContact', 'requesterHasContact', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'requestId', 'itemId', 'itemTitle', 'itemPhotoUrl', 'ownerId', 'ownerName',
+                         'requesterId', 'requesterName', 'ownerConsent', 'requesterConsent',
+                         'ownerHasContact', 'requesterHasContact', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidContactShare(incoming()) &&
+                       incoming().requestId == requestId &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().ownerConsent == false &&
+                       incoming().requesterConsent == false &&
+                       incoming().status == 'waiting_for_consent' &&
+                       incoming().ownerHasContact == exists(/databases/$(database)/documents/privateContacts/$(request.auth.uid)) &&
+                       incoming().requesterHasContact == false &&
+                       getAfter(/databases/$(database)/documents/items/$(incoming().itemId)).data.status == 'reserved' &&
+                       getAfter(/databases/$(database)/documents/items/$(incoming().itemId)).data.selectedRequestId == requestId &&
+                       getAfter(/databases/$(database)/documents/items/$(incoming().itemId)).data.selectedRecipientId == incoming().requesterId &&
+                       getAfter(/databases/$(database)/documents/requests/$(requestId)).data.status == 'selected';
+
+      // Update: owner updates own consent only, requester updates own consent only,
+      // or participant closes atomically when releasing reservation / completing handoff.
+      allow update: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isActiveUser() &&
+                       isValidContactShare(incoming()) &&
+                       incoming().requestId == existing().requestId &&
+                       incoming().itemId == existing().itemId &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().requesterId == existing().requesterId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           existing().status == 'waiting_for_consent' &&
+                           incoming().status in ['waiting_for_consent', 'ready'] &&
+                           canOwnerUpdateConsent(requestId)
+                         ) ||
+                         (
+                           existing().requesterId == request.auth.uid &&
+                           existing().status == 'waiting_for_consent' &&
+                           incoming().status in ['waiting_for_consent', 'ready'] &&
+                           canRequesterUpdateConsent(requestId)
+                         ) ||
+                         (
+                           incoming().status == 'closed' &&
+                           canCloseContactShare()
+                         )
+                       );
+
+      allow delete: if false;
+
+      // --- Authorized Mutual-Consent Contact Snapshots (/contactShares/{requestId}/sharedContacts/{participantUid}) ---
+      // Each participant writes/deletes ONLY their own doc when consenting/withdrawing.
+      // The other participant may read ONLY when parent contactShare is 'ready' with mutual consent,
+      // active non-expired reservation, active accounts, and no bidirectional block.
+      match /sharedContacts/{participantUid} {
+        allow list: if false;
+
+        allow get: if isSignedIn() && isValidId(requestId) && isValidId(participantUid) && (
+          request.auth.uid == participantUid ||
+          canOtherReadSharedContact(requestId, participantUid)
+        );
+
+        allow create, update: if isSignedIn() &&
+                                 isValidId(requestId) &&
+                                 isValidId(participantUid) &&
+                                 canWriteOwnSharedContact(requestId, participantUid);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(requestId) &&
+                         isValidId(participantUid) &&
+                         request.auth.uid == participantUid &&
+                         isActiveUser() &&
+                         exists(/databases/$(database)/documents/contactShares/$(requestId)) &&
+                         get(/databases/$(database)/documents/contactShares/$(requestId)).data.status in [
+                           'waiting_for_consent', 'closed', 'revoked'
+                         ];
+      }
     }
 
     // --- Moderation Reports (/reports/{reportId}) ---

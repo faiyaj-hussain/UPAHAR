@@ -1,9 +1,13 @@
 package com.example.data.dto
 
+import androidx.annotation.Keep
 import com.example.domain.model.ContactShare
 import com.example.domain.model.ContactShareStatus
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.IgnoreExtraProperties
 
+@Keep
+@IgnoreExtraProperties
 data class ContactShareDto(
     val requestId: String? = null,
     val itemId: String? = null,

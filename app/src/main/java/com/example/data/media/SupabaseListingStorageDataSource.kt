@@ -2,6 +2,7 @@ package com.example.data.media
 
 import android.net.Uri
 import android.util.Log
+import com.example.BuildConfig
 import com.example.core.AppConfig
 import com.example.data.auth.FirebaseIdTokenProvider
 import kotlinx.coroutines.CancellationException
@@ -11,6 +12,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -27,10 +31,27 @@ sealed class SupabaseStorageException(
     cause: Throwable? = null,
 ) : Exception(message, cause) {
     class NotConfigured(message: String) : SupabaseStorageException(message)
-    class Unauthenticated(message: String, cause: Throwable? = null) : SupabaseStorageException(message, cause)
-    class PermissionDenied(message: String) : SupabaseStorageException(message)
+    class Unauthenticated(
+        message: String,
+        cause: Throwable? = null,
+        val httpCode: Int? = null,
+        val errorCode: String? = null,
+    ) : SupabaseStorageException(message, cause)
+    class PermissionDenied(
+        message: String,
+        val httpCode: Int? = null,
+        val errorCode: String? = null,
+    ) : SupabaseStorageException(message)
     class InvalidInput(message: String) : SupabaseStorageException(message)
-    class RequestFailed(val httpCode: Int, message: String) : SupabaseStorageException(message)
+    class ImageProcessingFailed(
+        message: String,
+        cause: Throwable? = null,
+    ) : SupabaseStorageException(message, cause)
+    class RequestFailed(
+        val httpCode: Int,
+        message: String,
+        val errorCode: String? = null,
+    ) : SupabaseStorageException(message)
 }
 
 /**
@@ -66,7 +87,17 @@ class SupabaseListingStorageDataSource(
     ): Result<ListingStorageDataSource.UploadedPhoto> {
         return try {
             val compressed = compressPhoto(localUri).getOrElse { error ->
-                return Result.failure(error)
+                if (BuildConfig.DEBUG) {
+                    runCatching {
+                        Log.w(TAG, "Listing photo processing failed: ${error.javaClass.simpleName}")
+                    }
+                }
+                return Result.failure(
+                    SupabaseStorageException.ImageProcessingFailed(
+                        message = "Image processing failed (${error.javaClass.simpleName}).",
+                        cause = error,
+                    )
+                )
             }
             val imageId = UUID.randomUUID().toString()
             uploadWebpBytes(
@@ -80,7 +111,7 @@ class SupabaseListingStorageDataSource(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Listing photo upload failed: ${e.javaClass.simpleName}")
+            runCatching { Log.e(TAG, "Listing photo upload failed: ${e.javaClass.simpleName}") }
             Result.failure(e)
         }
     }
@@ -148,42 +179,76 @@ class SupabaseListingStorageDataSource(
                         )
                     )
                 }
-                401 -> Result.failure(
-                    SupabaseStorageException.Unauthenticated("Storage authentication failed (HTTP 401).")
-                )
-                403 -> Result.failure(
-                    SupabaseStorageException.PermissionDenied("Storage upload rejected by access policy (HTTP 403).")
-                )
-                400 -> {
-                    if (isPolicyOrPermissionBody(outcome.bodyText)) {
-                        Result.failure(
-                            SupabaseStorageException.PermissionDenied("Storage upload rejected by access policy (HTTP 400).")
+                401 -> {
+                    val errorCode = extractSupabaseErrorCode(outcome.bodyText)
+                    logDebugHttpError("upload", 401, errorCode)
+                    Result.failure(
+                        SupabaseStorageException.Unauthenticated(
+                            message = "Storage authentication failed (HTTP 401).",
+                            httpCode = 401,
+                            errorCode = errorCode,
                         )
-                    } else {
-                        Result.failure(
+                    )
+                }
+                403 -> {
+                    val errorCode = extractSupabaseErrorCode(outcome.bodyText)
+                    logDebugHttpError("upload", 403, errorCode)
+                    Result.failure(
+                        SupabaseStorageException.PermissionDenied(
+                            message = "Storage upload rejected by access policy (HTTP 403).",
+                            httpCode = 403,
+                            errorCode = errorCode,
+                        )
+                    )
+                }
+                400 -> {
+                    val errorCode = extractSupabaseErrorCode(outcome.bodyText)
+                    logDebugHttpError("upload", 400, errorCode)
+                    when {
+                        isAuthTokenErrorBody(outcome.bodyText) -> Result.failure(
+                            SupabaseStorageException.Unauthenticated(
+                                message = "Storage authentication failed (HTTP 400).",
+                                httpCode = 400,
+                                errorCode = errorCode,
+                            )
+                        )
+                        isPolicyOrPermissionBody(outcome.bodyText) -> Result.failure(
+                            SupabaseStorageException.PermissionDenied(
+                                message = "Storage upload rejected by access policy (HTTP 400).",
+                                httpCode = 400,
+                                errorCode = errorCode,
+                            )
+                        )
+                        else -> Result.failure(
                             SupabaseStorageException.RequestFailed(
                                 httpCode = 400,
                                 message = "Storage upload rejected (HTTP 400).",
+                                errorCode = errorCode,
                             )
                         )
                     }
                 }
-                else -> Result.failure(
-                    SupabaseStorageException.RequestFailed(
-                        httpCode = outcome.code,
-                        message = "Storage upload failed (HTTP ${outcome.code}).",
+                else -> {
+                    val errorCode = extractSupabaseErrorCode(outcome.bodyText)
+                    logDebugHttpError("upload", outcome.code, errorCode)
+                    Result.failure(
+                        SupabaseStorageException.RequestFailed(
+                            httpCode = outcome.code,
+                            message = "Storage upload failed (HTTP ${outcome.code}).",
+                            errorCode = errorCode,
+                        )
                     )
-                )
+                }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: SupabaseStorageException) {
             Result.failure(e)
         } catch (e: IOException) {
-            Log.e(TAG, "Storage upload network error: ${e.javaClass.simpleName}")
+            runCatching { Log.e(TAG, "Storage upload network error: ${e.javaClass.simpleName}") }
             Result.failure(e)
         } catch (e: Exception) {
-            Log.e(TAG, "Storage upload unexpected error: ${e.javaClass.simpleName}")
+            runCatching { Log.e(TAG, "Storage upload unexpected error: ${e.javaClass.simpleName}") }
             Result.failure(e)
         }
     }
@@ -516,6 +581,16 @@ class SupabaseListingStorageDataSource(
             "Supabase Storage is not configured. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in AI Studio Secrets."
         )
 
+    private fun logDebugHttpError(operation: String, httpCode: Int, errorCode: String?) {
+        if (!BuildConfig.DEBUG) return
+        runCatching {
+            Log.w(
+                TAG,
+                "Supabase Storage $operation failed: httpStatus=$httpCode, errorCode=${errorCode ?: "none"}",
+            )
+        }
+    }
+
     private fun validatePathSegment(segment: String, fieldName: String) {
         if (!SAFE_SEGMENT_REGEX.matches(segment)) {
             throw SupabaseStorageException.InvalidInput("Invalid $fieldName for storage object path.")
@@ -611,6 +686,18 @@ class SupabaseListingStorageDataSource(
                 lower.contains("no suitable key")
         }
 
+        internal fun isAuthTokenErrorBody(bodyText: String): Boolean {
+            val lower = bodyText.lowercase()
+            return lower.contains("invalidjwt") ||
+                lower.contains("jwt") ||
+                lower.contains("token is expired") ||
+                lower.contains("token expired") ||
+                lower.contains("invalid token") ||
+                lower.contains("no suitable key") ||
+                lower.contains("\"statuscode\":\"401\"") ||
+                lower.contains("\"statuscode\":401")
+        }
+
         internal fun isPolicyOrPermissionBody(bodyText: String): Boolean {
             val lower = bodyText.lowercase()
             return lower.contains("row-level security") ||
@@ -618,6 +705,20 @@ class SupabaseListingStorageDataSource(
                 lower.contains("forbidden") ||
                 lower.contains("\"statuscode\":\"403\"") ||
                 lower.contains("\"statuscode\":403")
+        }
+
+        internal fun extractSupabaseErrorCode(bodyText: String): String? {
+            val trimmed = bodyText.trim()
+            if (trimmed.isEmpty()) return null
+            val root = runCatching { Json.parseToJsonElement(trimmed) as? JsonObject }.getOrNull() ?: return null
+            val rawCode = (root["error"] as? JsonPrimitive)?.contentOrNull
+                ?: (root["code"] as? JsonPrimitive)?.contentOrNull
+                ?: (root["statusCode"] as? JsonPrimitive)?.contentOrNull
+            return rawCode
+                ?.replace(Regex("[\\r\\n\\t]+"), " ")
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.take(64)
         }
 
         internal fun isNotFoundBody(bodyText: String): Boolean {

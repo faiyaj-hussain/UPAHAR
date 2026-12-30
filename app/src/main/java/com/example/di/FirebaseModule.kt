@@ -54,18 +54,26 @@ object FirebaseModule {
 
     /**
      * Binds FirebaseFunctions explicitly to the canonical UPAHAR_FUNCTIONS_REGION configured in .env.
-     * Release builds fail fast if omitted; debug builds without .env log a warning and use SDK default.
+     * Falls back to the default FirebaseFunctions instance with a warning if the region is
+     * unconfigured or malformed so an invalid secret cannot crash app startup.
      */
     @Provides
     @Singleton
     fun provideFirebaseFunctions(): FirebaseFunctions {
-        val region = EnvironmentConfig.resolveFunctionsRegion()
+        val region = runCatching { EnvironmentConfig.resolveFunctionsRegion() }
+            .onFailure { error ->
+                Log.w(
+                    TAG,
+                    "Invalid or unconfigured UPAHAR_FUNCTIONS_REGION; falling back to default Firebase Functions instance: ${error.message}",
+                )
+            }
+            .getOrNull()
         return if (region != null) {
             Firebase.functions(region)
         } else {
             Log.w(
                 TAG,
-                "UPAHAR_FUNCTIONS_REGION is not configured in .env (debug build). Set it before calling deployed Cloud Functions."
+                "UPAHAR_FUNCTIONS_REGION is not configured with a valid GCP region. Using default Firebase Functions instance."
             )
             Firebase.functions
         }

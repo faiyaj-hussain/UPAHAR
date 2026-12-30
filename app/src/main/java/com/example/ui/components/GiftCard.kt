@@ -1,23 +1,26 @@
 package com.example.ui.components
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Icon
@@ -29,9 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -40,10 +43,10 @@ import com.example.domain.model.DiscoveredGiftItem
 import com.example.domain.model.ItemCondition
 import com.example.domain.model.ItemStatus
 import com.example.domain.model.RequestStatus
-import com.example.ui.theme.InkMuted
-import com.example.ui.theme.SurfaceAlt
+import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.PillShape
+import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
-import com.example.ui.theme.UpaharShapes
 
 @StringRes
 fun ItemCondition.labelRes(): Int = when (this) {
@@ -104,6 +107,12 @@ fun RequestStatus.chipIcon(): ImageVector = when (this) {
     RequestStatus.EXPIRED -> Icons.Outlined.HourglassEmpty
 }
 
+/**
+ * Unified discovery gift card:
+ * - White 20dp elevated card with no 1dp outline
+ * - Square (1:1) photo with Coil crossfade and distance/area pill overlay
+ * - Title (max 2 lines, SemiBold) and condition below
+ */
 @Composable
 fun UpaharGiftCard(
     entry: DiscoveredGiftItem,
@@ -112,59 +121,87 @@ fun UpaharGiftCard(
 ) {
     val item = entry.item
     val conditionLabel = stringResource(item.condition.labelRes())
-    val metadataLine = if (entry.distanceKm != null) {
-        stringResource(
-            R.string.gift_card_meta_with_distance,
-            conditionLabel,
-            GeohashUtils.formatApproxDistance(entry.distanceKm),
-        )
+    val distancePillLabel = if (entry.distanceKm != null) {
+        GeohashUtils.formatApproxDistance(entry.distanceKm)
     } else {
-        stringResource(
-            R.string.gift_card_meta_area_only,
-            conditionLabel,
-            item.areaLabel,
-        )
+        item.areaLabel
     }
 
-    Surface(
+    UpaharCard(
         onClick = onClick,
-        shape = UpaharShapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outline),
+        contentPadding = PaddingValues(0.dp),
         modifier = modifier
             .fillMaxWidth()
             .testTag("gift_card_${item.id}"),
     ) {
-        Column {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(topStart = UpaharDimens.CardRadius, topEnd = UpaharDimens.CardRadius)),
+        ) {
             UpaharListingImage(
                 model = item.primaryPhotoUrl,
                 contentDescription = stringResource(R.string.gift_photo_cd, item.title),
                 placeholderIconSize = 32.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(4f / 3f)
-                    .clip(UpaharShapes.medium),
+                modifier = Modifier.fillMaxSize(),
             )
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
-                modifier = Modifier.padding(UpaharDimens.Space12),
-            ) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = metadataLine,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (distancePillLabel.isNotBlank()) {
+                Surface(
+                    shape = PillShape,
+                    color = SurfaceWhite.copy(alpha = 0.94f),
+                    contentColor = BrandGreenDark,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(UpaharDimens.Space8),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = UpaharDimens.Space8, vertical = 4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.LocationOn,
+                            contentDescription = null,
+                            tint = BrandGreenDark,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = distancePillLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = BrandGreenDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
+        }
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
+            modifier = Modifier.padding(
+                horizontal = UpaharDimens.Space12,
+                vertical = UpaharDimens.Space12,
+            ),
+        ) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                minLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = conditionLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

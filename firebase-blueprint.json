@@ -430,11 +430,15 @@
     },
     "/requests/{requestId}": {
       "schema": { "$ref": "#/entities/GiftRequest" },
-      "description": "Gift requests keyed deterministically by {itemId}_{requesterId}. Readable only by listing owner or requester. Active non-owners may create pending requests on available items and cancel own pending requests; privileged transitions run exclusively via Cloud Functions."
+      "description": "Gift requests keyed deterministically by {itemId}_{requesterId}. Readable only by listing owner or requester. Active non-owners may create pending requests on available items and cancel own pending requests; owner decline and atomic select/release/complete transitions are strictly enforced in Firestore Rules."
     },
     "/contactShares/{requestId}": {
       "schema": { "$ref": "#/entities/ContactShare" },
-      "description": "Mutual-consent contact exchange state keyed by selected requestId. Readable only by owner or selected requester; all creates and updates run exclusively via Cloud Functions."
+      "description": "Mutual-consent contact exchange state keyed by selected requestId (contains zero phone numbers). Readable only by owner or selected requester; per-role consent toggles and atomic creation/closure are strictly enforced in Firestore Rules."
+    },
+    "/contactShares/{requestId}/sharedContacts/{participantUid}": {
+      "schema": { "$ref": "#/entities/PrivateContact" },
+      "description": "Per-participant contact snapshot written only by participantUid when consenting and readable by the other participant strictly when parent contactShare is ready with mutual consent, active non-expired reservation, and no blocks."
     },
     "/reports/{reportId}": {
       "schema": { "$ref": "#/entities/ModerationReport" },

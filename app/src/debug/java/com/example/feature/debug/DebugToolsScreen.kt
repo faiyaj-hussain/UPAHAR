@@ -6,12 +6,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,30 +20,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -60,13 +55,19 @@ import com.example.R
 import com.example.ui.components.StatusChipTone
 import com.example.ui.components.UpaharButtonPrimary
 import com.example.ui.components.UpaharButtonSecondary
+import com.example.ui.components.UpaharCard
 import com.example.ui.components.UpaharStatusChip
+import com.example.ui.components.UpaharTopBar
+import com.example.ui.theme.CardShape
+import com.example.ui.theme.ErrorContainerLight
+import com.example.ui.theme.SoftGreen
+import com.example.ui.theme.SurfaceAlt
+import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
 import kotlinx.coroutines.launch
 
 private const val EXTRA_IS_SENSITIVE_COMPAT = "android.content.extra.IS_SENSITIVE"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DebugToolsScreen(
     viewModel: DebugTokenViewModel,
@@ -86,35 +87,19 @@ fun DebugToolsScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.navigationBarsPadding(),
+            )
+        },
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Column {
-                    CenterAlignedTopAppBar(
-                        title = {
-                            Text(
-                                text = stringResource(R.string.debug_tools_screen_title),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        },
-                        navigationIcon = {
-                            IconButton(
-                                onClick = onNavigateBack,
-                                modifier = Modifier.testTag("debug_tools_back_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.action_back),
-                                )
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                        ),
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                }
-            }
+            UpaharTopBar(
+                title = stringResource(R.string.debug_tools_screen_title),
+                onNavigateBack = onNavigateBack,
+                backTestTag = "debug_tools_back_button",
+            )
         },
         modifier = modifier.fillMaxSize(),
     ) { innerPadding ->
@@ -138,12 +123,8 @@ fun DebugToolsScreen(
             ) {
                 // Explicit warning banner: temporary account credential, do not share
                 Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    border = BorderStroke(
-                        UpaharDimens.CardBorderWidth,
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.4f),
-                    ),
+                    shape = CardShape,
+                    color = ErrorContainerLight,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("debug_token_warning_banner"),
@@ -153,13 +134,24 @@ fun DebugToolsScreen(
                         horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
                         modifier = Modifier.padding(UpaharDimens.Space16),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.WarningAmber,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4)) {
+                        Surface(
+                            shape = CircleShape,
+                            color = SurfaceWhite,
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.WarningAmber,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
+                            modifier = Modifier.weight(1f),
+                        ) {
                             Text(
                                 text = stringResource(R.string.debug_token_warning_title),
                                 style = MaterialTheme.typography.titleSmall,
@@ -175,15 +167,13 @@ fun DebugToolsScreen(
                 }
 
                 // Token metadata card (raw token is never displayed or logged)
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outline),
+                UpaharCard(
+                    contentPadding = PaddingValues(UpaharDimens.CardPaddingLarge),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-                        modifier = Modifier.padding(UpaharDimens.Space16),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -192,17 +182,26 @@ fun DebugToolsScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
+                                horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
+                                modifier = Modifier.weight(1f),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.BugReport,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
-                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = SoftGreen,
+                                    modifier = Modifier.size(36.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.BugReport,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
                                 Text(
                                     text = stringResource(R.string.debug_token_card_title),
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
@@ -239,8 +238,8 @@ fun DebugToolsScreen(
                                 DebugTokenError.TOKEN_PARSE_FAILED -> stringResource(R.string.debug_token_error_parse_failed)
                             }
                             Surface(
-                                shape = MaterialTheme.shapes.small,
-                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = MaterialTheme.shapes.medium,
+                                color = ErrorContainerLight,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("debug_token_error_box"),
@@ -377,9 +376,8 @@ private fun DebugMetadataRow(
     testTag: String,
 ) {
     Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.background,
-        border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outline),
+        shape = MaterialTheme.shapes.medium,
+        color = SurfaceAlt,
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp),
@@ -387,8 +385,8 @@ private fun DebugMetadataRow(
         Column(
             verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space2),
             modifier = Modifier.padding(
-                horizontal = UpaharDimens.Space12,
-                vertical = UpaharDimens.Space8,
+                horizontal = UpaharDimens.Space16,
+                vertical = UpaharDimens.Space12,
             ),
         ) {
             Text(

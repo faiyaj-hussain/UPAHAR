@@ -95,4 +95,45 @@ class ImageCompressorWebPTest {
             ImageCompressor.resolveWebpCompressFormat(Build.VERSION_CODES.N),
         )
     }
+
+    @Test
+    fun `compress succeeds when decodeStream returns null for inJustDecodeBounds true as on real Android`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val tempFile = File.createTempFile("upahar_bounds_null_test_", ".jpg", context.cacheDir)
+        try {
+            val bitmap = Bitmap.createBitmap(1200, 800, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(Color.rgb(3, 98, 50))
+            }
+            FileOutputStream(tempFile).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+            }
+            bitmap.recycle()
+
+            val compressor = ImageCompressor(
+                context = context,
+                bitmapEncoder = { bmp, format, quality, out -> bmp.compress(format, quality, out) },
+                decodeBounds = { _, options ->
+                    // Real Android BitmapFactory.decodeStream always returns null when inJustDecodeBounds = true
+                    assertTrue("inJustDecodeBounds must be true during bounds pass", options.inJustDecodeBounds)
+                    options.outWidth = 1200
+                    options.outHeight = 800
+                    null
+                },
+            )
+
+            val result = compressor.compress(tempFile.toUri())
+
+            assertTrue(
+                "Compression must succeed even when inJustDecodeBounds returns null: ${result.exceptionOrNull()}",
+                result.isSuccess,
+            )
+            val compressed = result.getOrThrow()
+            assertEquals("image/webp", compressed.mimeType)
+            assertEquals(1080, compressed.width)
+            assertEquals(720, compressed.height)
+            assertTrue(compressed.bytes.isNotEmpty())
+        } finally {
+            tempFile.delete()
+        }
+    }
 }

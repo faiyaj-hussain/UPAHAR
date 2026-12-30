@@ -653,15 +653,19 @@ test("Request creation denies self-request, wrong deterministic ID, non-availabl
   );
 });
 
-test("Clients cannot directly select, decline, complete, edit message, or bypass Cloud Functions for selected requests", async () => {
+test("Clients cannot bypass atomic invariants on requests (no self-select, no isolated select/release/complete, no message edit); owner can decline pending request", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const charlieDb = testEnv.authenticatedContext(CHARLIE_UID).firestore();
 
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).set(validProfilePayload(ALICE_UID))
   );
   await assertSucceeds(
     bobDb.collection("users").doc(BOB_UID).set(validProfilePayload(BOB_UID, { displayName: "Bikash Tamang" }))
+  );
+  await assertSucceeds(
+    charlieDb.collection("users").doc(CHARLIE_UID).set(validProfilePayload(CHARLIE_UID, { displayName: "Chandra Rai" }))
   );
   await assertSucceeds(
     aliceDb.collection("items").doc(ITEM_ID).set(validItemPayload(ALICE_UID))
@@ -675,7 +679,7 @@ test("Clients cannot directly select, decline, complete, edit message, or bypass
       .set(validRequestPayload(ITEM_ID, ALICE_UID, BOB_UID))
   );
 
-  // Requester cannot edit message or self-select
+  // Requester cannot edit message, self-select, or decline
   await assertFails(
     bobDb.collection("requests").doc(reqId).update({
       message: "Edited note after submission attempt.",
@@ -688,26 +692,49 @@ test("Clients cannot directly select, decline, complete, edit message, or bypass
       updatedAt: new Date(Date.now() - 400),
     })
   );
+  await assertFails(
+    bobDb.collection("requests").doc(reqId).update({
+      status: "declined",
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+  // Non-owner (Charlie) cannot decline Alice's incoming request
+  await assertFails(
+    charlieDb.collection("requests").doc(reqId).update({
+      status: "declined",
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
 
-  // Owner cannot directly set selected or declined via client SDK (must use Cloud Functions)
+  // Owner cannot directly set selected in isolation without atomically reserving the item & creating contactShare
   await assertFails(
     aliceDb.collection("requests").doc(reqId).update({
       status: "selected",
       updatedAt: new Date(Date.now() - 400),
     })
   );
-  await assertFails(
+
+  // Owner CAN decline a pending request on their own listing
+  await assertSucceeds(
     aliceDb.collection("requests").doc(reqId).update({
       status: "declined",
       updatedAt: new Date(Date.now() - 400),
     })
   );
 
-  // Seed a server-selected request: neither requester nor owner can mutate it directly from client
+  // Seed a selected request + reserved item: neither requester nor owner can mutate request in isolation
   const selectedReqId = `item_sel_${BOB_UID}`;
   await testEnv.withSecurityRulesDisabled(async (context) => {
-    await context
-      .firestore()
+    const adminDb = context.firestore();
+    await adminDb.collection("items").doc("item_sel").set(
+      validItemPayload(ALICE_UID, {
+        status: "reserved",
+        selectedRequestId: selectedReqId,
+        selectedRecipientId: BOB_UID,
+        requestCount: 1,
+      })
+    );
+    await adminDb
       .collection("requests")
       .doc(selectedReqId)
       .set(validRequestPayload("item_sel", ALICE_UID, BOB_UID, { status: "selected" }));
@@ -723,6 +750,388 @@ test("Clients cannot directly select, decline, complete, edit message, or bypass
       status: "completed",
       updatedAt: new Date(Date.now() - 400),
     })
+  );
+});
+
+test("Atomic Spark workflows: owner selects recipient (declining others), mutual consent unlocks sharedContacts only when ready, and handoff completes with verified counter increment", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const charlieDb = testEnv.authenticatedContext(CHARLIE_UID).firestore();
+
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).set(validProfilePayload(ALICE_UID)));
+  await assertSucceeds(
+    bobDb.collection("users").doc(BOB_UID).set(validProfilePayload(BOB_UID, { displayName: "Bikash Tamang" }))
+  );
+  await assertSucceeds(
+    charlieDb.collection("users").doc(CHARLIE_UID).set(validProfilePayload(CHARLIE_UID, { displayName: "Chandra Rai" }))
+  );
+  await assertSucceeds(
+    aliceDb.collection("privateContacts").doc(ALICE_UID).set(validPrivateContactPayload(ALICE_UID))
+  );
+  await assertSucceeds(
+    bobDb
+      .collection("privateContacts")
+      .doc(BOB_UID)
+      .set(validPrivateContactPayload(BOB_UID, { phoneE164: "+9779851234567" }))
+  );
+  await assertSucceeds(aliceDb.collection("items").doc(ITEM_ID).set(validItemPayload(ALICE_UID)));
+
+  const bobReqId = `${ITEM_ID}_${BOB_UID}`;
+  const charlieReqId = `${ITEM_ID}_${CHARLIE_UID}`;
+  await assertSucceeds(
+    bobDb.collection("requests").doc(bobReqId).set(validRequestPayload(ITEM_ID, ALICE_UID, BOB_UID))
+  );
+  await assertSucceeds(
+    charlieDb
+      .collection("requests")
+      .doc(charlieReqId)
+      .set(validRequestPayload(ITEM_ID, ALICE_UID, CHARLIE_UID, { requesterName: "Chandra Rai" }))
+  );
+
+  const now = new Date(Date.now() - 500);
+  const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
+
+  // 1. Atomic selectRecipient: reserve item, select Bob, create waiting_for_consent contactShare, decline Charlie
+  const selectBatch = aliceDb.batch();
+  selectBatch.update(aliceDb.collection("items").doc(ITEM_ID), {
+    status: "reserved",
+    selectedRequestId: bobReqId,
+    selectedRecipientId: BOB_UID,
+    reservationExpiresAt: expiresAt,
+    requestCount: 1,
+    updatedAt: now,
+  });
+  selectBatch.update(aliceDb.collection("requests").doc(bobReqId), {
+    status: "selected",
+    updatedAt: now,
+  });
+  selectBatch.set(aliceDb.collection("contactShares").doc(bobReqId), {
+    requestId: bobReqId,
+    itemId: ITEM_ID,
+    itemTitle: "Wooden study desk lamp",
+    ownerId: ALICE_UID,
+    ownerName: "Aarav Shrestha",
+    requesterId: BOB_UID,
+    requesterName: "Bikash Tamang",
+    ownerConsent: false,
+    requesterConsent: false,
+    ownerHasContact: true,
+    requesterHasContact: false,
+    status: "waiting_for_consent",
+    createdAt: now,
+    updatedAt: now,
+  });
+  selectBatch.update(aliceDb.collection("requests").doc(charlieReqId), {
+    status: "declined",
+    updatedAt: now,
+  });
+  await assertSucceeds(selectBatch.commit());
+
+  // 2. Owner consents + writes own sharedContacts/{ALICE_UID}; status stays waiting_for_consent
+  const aliceConsentBatch = aliceDb.batch();
+  aliceConsentBatch.set(
+    aliceDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(ALICE_UID),
+    {
+      uid: ALICE_UID,
+      phoneE164: "+9779841234567",
+      preferredMethod: "whatsapp",
+      participantName: "Aarav Shrestha",
+      participantRole: "owner",
+      updatedAt: new Date(Date.now() - 400),
+    }
+  );
+  aliceConsentBatch.update(aliceDb.collection("contactShares").doc(bobReqId), {
+    ownerConsent: true,
+    ownerHasContact: true,
+    status: "waiting_for_consent",
+    updatedAt: new Date(Date.now() - 400),
+  });
+  await assertSucceeds(aliceConsentBatch.commit());
+
+  // Before Bob consents, Bob CANNOT read Alice's sharedContact or privateContact
+  await assertFails(
+    bobDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(ALICE_UID).get()
+  );
+  await assertFails(bobDb.collection("privateContacts").doc(ALICE_UID).get());
+  // Neither participant can list sharedContacts
+  await assertFails(
+    aliceDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").get()
+  );
+  // Owner cannot forge requesterConsent or skip directly to ready
+  await assertFails(
+    aliceDb.collection("contactShares").doc(bobReqId).update({
+      requesterConsent: true,
+      requesterHasContact: true,
+      status: "ready",
+      readyAt: new Date(Date.now() - 300),
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+
+  // 3. Requester consents + writes own sharedContacts/{BOB_UID} -> status transitions to ready
+  const bobConsentBatch = bobDb.batch();
+  bobConsentBatch.set(
+    bobDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(BOB_UID),
+    {
+      uid: BOB_UID,
+      phoneE164: "+9779851234567",
+      preferredMethod: "whatsapp",
+      participantName: "Bikash Tamang",
+      participantRole: "recipient",
+      updatedAt: new Date(Date.now() - 300),
+    }
+  );
+  bobConsentBatch.update(bobDb.collection("contactShares").doc(bobReqId), {
+    requesterConsent: true,
+    requesterHasContact: true,
+    status: "ready",
+    readyAt: new Date(Date.now() - 300),
+    updatedAt: new Date(Date.now() - 300),
+  });
+  await assertSucceeds(bobConsentBatch.commit());
+
+  // Once ready, BOTH participants can read the other's sharedContact; Charlie still denied; privateContacts still owner-only!
+  await assertSucceeds(
+    bobDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(ALICE_UID).get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(BOB_UID).get()
+  );
+  await assertFails(
+    charlieDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(ALICE_UID).get()
+  );
+  await assertFails(bobDb.collection("privateContacts").doc(ALICE_UID).get());
+  await assertFails(aliceDb.collection("privateContacts").doc(BOB_UID).get());
+
+  // Monotonicity: cannot withdraw consent once status == ready
+  await assertFails(
+    aliceDb.collection("contactShares").doc(bobReqId).update({
+      ownerConsent: false,
+      status: "waiting_for_consent",
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+
+  // 4. Atomic completeHandoff: item -> given, request -> completed, contactShare -> closed, verified +1 counters
+  const handoffNow = new Date(Date.now() - 100);
+  const handoffBatch = aliceDb.batch();
+  handoffBatch.update(aliceDb.collection("items").doc(ITEM_ID), {
+    status: "given",
+    updatedAt: handoffNow,
+  });
+  handoffBatch.update(aliceDb.collection("requests").doc(bobReqId), {
+    status: "completed",
+    updatedAt: handoffNow,
+  });
+  handoffBatch.update(aliceDb.collection("contactShares").doc(bobReqId), {
+    status: "closed",
+    closedAt: handoffNow,
+    updatedAt: handoffNow,
+  });
+  handoffBatch.update(aliceDb.collection("users").doc(ALICE_UID), {
+    givenCount: 1,
+    lastHandoffItemId: ITEM_ID,
+    updatedAt: handoffNow,
+  });
+  handoffBatch.update(aliceDb.collection("users").doc(BOB_UID), {
+    receivedCount: 1,
+    lastHandoffItemId: ITEM_ID,
+    updatedAt: handoffNow,
+  });
+  await assertSucceeds(handoffBatch.commit());
+
+  // After handoff completes, cross-party read of sharedContacts is immediately revoked
+  await assertFails(
+    bobDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(ALICE_UID).get()
+  );
+  await assertFails(
+    aliceDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(BOB_UID).get()
+  );
+  // Counter replay on already-given item is strictly denied
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      givenCount: 2,
+      lastHandoffItemId: ITEM_ID,
+      updatedAt: new Date(Date.now() - 50),
+    })
+  );
+});
+
+test("Atomic Spark workflow: selected recipient can release reservation back to available and close contactShare", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const charlieDb = testEnv.authenticatedContext(CHARLIE_UID).firestore();
+
+  const bobReqId = `${ITEM_ID}_${BOB_UID}`;
+  const now = new Date(Date.now() - 1000);
+  const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.firestore();
+    await adminDb.collection("users").doc(ALICE_UID).set(validProfilePayload(ALICE_UID));
+    await adminDb.collection("users").doc(BOB_UID).set(validProfilePayload(BOB_UID, { displayName: "Bikash Tamang" }));
+    await adminDb.collection("users").doc(CHARLIE_UID).set(validProfilePayload(CHARLIE_UID, { displayName: "Chandra Rai" }));
+    await adminDb.collection("items").doc(ITEM_ID).set(
+      validItemPayload(ALICE_UID, {
+        status: "reserved",
+        selectedRequestId: bobReqId,
+        selectedRecipientId: BOB_UID,
+        reservationExpiresAt: expiresAt,
+        requestCount: 1,
+      })
+    );
+    await adminDb.collection("requests").doc(bobReqId).set(
+      validRequestPayload(ITEM_ID, ALICE_UID, BOB_UID, { status: "selected" })
+    );
+    await adminDb.collection("contactShares").doc(bobReqId).set(
+      validContactSharePayload(ITEM_ID, ALICE_UID, BOB_UID, { status: "waiting_for_consent" })
+    );
+  });
+
+  // Non-participant (Charlie) cannot release reservation
+  const charlieRelease = charlieDb.batch();
+  charlieRelease.update(charlieDb.collection("requests").doc(bobReqId), {
+    status: "cancelled",
+    updatedAt: now,
+  });
+  await assertFails(charlieRelease.commit());
+
+  // Selected recipient (Bob) releases reservation atomically and returns item to available
+  // Note: .set() on an existing document evaluates `allow update` with deleted selection fields,
+  // matching Android's FieldValue.delete() update payload 1:1.
+  const existingItemSnap = await aliceDb.collection("items").doc(ITEM_ID).get();
+  const releasedItemPayload = { ...existingItemSnap.data() };
+  delete releasedItemPayload.selectedRequestId;
+  delete releasedItemPayload.selectedRecipientId;
+  delete releasedItemPayload.reservationExpiresAt;
+  releasedItemPayload.status = "available";
+  releasedItemPayload.requestCount = 0;
+  releasedItemPayload.updatedAt = new Date(Date.now() - 200);
+
+  const freshNow = new Date(Date.now() - 200);
+  const bobRelease = bobDb.batch();
+  bobRelease.update(bobDb.collection("requests").doc(bobReqId), {
+    status: "cancelled",
+    updatedAt: freshNow,
+  });
+  bobRelease.set(bobDb.collection("items").doc(ITEM_ID), releasedItemPayload);
+  bobRelease.update(bobDb.collection("contactShares").doc(bobReqId), {
+    status: "closed",
+    closedAt: freshNow,
+    updatedAt: freshNow,
+  });
+  await assertSucceeds(bobRelease.commit());
+
+  const releasedItem = await aliceDb.collection("items").doc(ITEM_ID).get();
+  if (releasedItem.data()?.status !== "available" || releasedItem.data()?.selectedRequestId !== undefined) {
+    throw new Error("Expected released item to be available with cleared selection fields");
+  }
+});
+
+test("Consent withdrawal before ready deletes own sharedContact; blocks immediately revoke sharedContact reads even if ready", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+
+  const bobReqId = `${ITEM_ID}_${BOB_UID}`;
+  const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.firestore();
+    await adminDb.collection("users").doc(ALICE_UID).set(validProfilePayload(ALICE_UID));
+    await adminDb.collection("users").doc(BOB_UID).set(validProfilePayload(BOB_UID, { displayName: "Bikash Tamang" }));
+    await adminDb.collection("privateContacts").doc(ALICE_UID).set(validPrivateContactPayload(ALICE_UID));
+    await adminDb.collection("privateContacts").doc(BOB_UID).set(validPrivateContactPayload(BOB_UID, { phoneE164: "+9779851234567" }));
+    await adminDb.collection("items").doc(ITEM_ID).set(
+      validItemPayload(ALICE_UID, {
+        status: "reserved",
+        selectedRequestId: bobReqId,
+        selectedRecipientId: BOB_UID,
+        reservationExpiresAt: expiresAt,
+        requestCount: 1,
+      })
+    );
+    await adminDb.collection("requests").doc(bobReqId).set(
+      validRequestPayload(ITEM_ID, ALICE_UID, BOB_UID, { status: "selected" })
+    );
+    await adminDb.collection("contactShares").doc(bobReqId).set(
+      validContactSharePayload(ITEM_ID, ALICE_UID, BOB_UID, {
+        ownerConsent: false,
+        requesterConsent: false,
+        ownerHasContact: true,
+        requesterHasContact: false,
+        status: "waiting_for_consent",
+      })
+    );
+  });
+
+  // Alice consents then withdraws while waiting_for_consent
+  const consentBatch = aliceDb.batch();
+  consentBatch.set(
+    aliceDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(ALICE_UID),
+    {
+      uid: ALICE_UID,
+      phoneE164: "+9779841234567",
+      preferredMethod: "whatsapp",
+      participantName: "Aarav Shrestha",
+      participantRole: "owner",
+      updatedAt: new Date(Date.now() - 400),
+    }
+  );
+  consentBatch.update(aliceDb.collection("contactShares").doc(bobReqId), {
+    ownerConsent: true,
+    ownerHasContact: true,
+    status: "waiting_for_consent",
+    updatedAt: new Date(Date.now() - 400),
+  });
+  await assertSucceeds(consentBatch.commit());
+
+  const withdrawBatch = aliceDb.batch();
+  withdrawBatch.delete(
+    aliceDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(ALICE_UID)
+  );
+  withdrawBatch.update(aliceDb.collection("contactShares").doc(bobReqId), {
+    ownerConsent: false,
+    ownerHasContact: true,
+    status: "waiting_for_consent",
+    updatedAt: new Date(Date.now() - 300),
+  });
+  await assertSucceeds(withdrawBatch.commit());
+
+  // Seed ready state + block: cross-party sharedContact read must be DENIED
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.firestore();
+    await adminDb.collection("contactShares").doc(bobReqId).update({
+      ownerConsent: true,
+      requesterConsent: true,
+      ownerHasContact: true,
+      requesterHasContact: true,
+      status: "ready",
+      readyAt: new Date(Date.now() - 200),
+      updatedAt: new Date(Date.now() - 200),
+    });
+    await adminDb
+      .collection("contactShares")
+      .doc(bobReqId)
+      .collection("sharedContacts")
+      .doc(ALICE_UID)
+      .set({
+        uid: ALICE_UID,
+        phoneE164: "+9779841234567",
+        preferredMethod: "whatsapp",
+        participantName: "Aarav Shrestha",
+        participantRole: "owner",
+        updatedAt: new Date(Date.now() - 200),
+      });
+    await adminDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("blocks")
+      .doc(BOB_UID)
+      .set({ blockedUid: BOB_UID, createdAt: new Date(Date.now() - 100) });
+  });
+
+  await assertFails(
+    bobDb.collection("contactShares").doc(bobReqId).collection("sharedContacts").doc(ALICE_UID).get()
   );
 });
 

@@ -1,17 +1,20 @@
 package com.example.feature.auth
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -27,10 +30,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -42,7 +45,13 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.navigation.LegalDocType
 import com.example.ui.components.UpaharButtonPrimary
-import com.example.ui.theme.GiftOrange
+import com.example.ui.components.UpaharCard
+import com.example.ui.components.UpaharTextButton
+import com.example.ui.theme.CardShadow
+import com.example.ui.theme.CardShadowAmbient
+import com.example.ui.theme.CardShape
+import com.example.ui.theme.ErrorContainerLight
+import com.example.ui.theme.GiftOrangeDark
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SoftOrange
 import com.example.ui.theme.SurfaceWhite
@@ -56,14 +65,107 @@ fun OnboardingSignInScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        containerColor = SurfaceWhite,
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = UpaharDimens.CardTonalElevation,
+                shadowElevation = 8.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(
+                            horizontal = UpaharDimens.ScreenHorizontalPadding,
+                            vertical = UpaharDimens.Space16,
+                        ),
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = UpaharDimens.MaxContentWidth),
+                    ) {
+                        if (uiState.errorResType != null) {
+                            val errorMessage = when (uiState.errorResType) {
+                                AuthErrorType.MISSING_CONFIG -> stringResource(R.string.auth_error_missing_config)
+                                AuthErrorType.GENERIC -> stringResource(R.string.auth_error_generic)
+                            }
+                            Surface(
+                                shape = CardShape,
+                                color = ErrorContainerLight,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = UpaharDimens.Space12),
+                            ) {
+                                Text(
+                                    text = errorMessage,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(UpaharDimens.Space12),
+                                )
+                            }
+                        }
+
+                        UpaharButtonPrimary(
+                            text = stringResource(R.string.action_continue_with_google),
+                            onClick = onContinueWithGoogleClick,
+                            isLoading = uiState.isSigningIn,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Login,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
+                            modifier = Modifier.testTag("continue_with_google_button"),
+                        )
+
+                        Spacer(modifier = Modifier.height(UpaharDimens.Space12))
+
+                        Text(
+                            text = stringResource(R.string.onboarding_legal_notice),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            UpaharTextButton(
+                                text = stringResource(R.string.legal_terms_title),
+                                onClick = { onOpenLegalDocument(LegalDocType.TERMS) },
+                                modifier = Modifier.testTag("open_terms_button"),
+                            )
+                            Text(
+                                text = "·",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            UpaharTextButton(
+                                text = stringResource(R.string.legal_privacy_title),
+                                onClick = { onOpenLegalDocument(LegalDocType.PRIVACY) },
+                                modifier = Modifier.testTag("open_privacy_button"),
+                            )
+                        }
+                    }
+                }
+            }
+        },
         modifier = modifier.fillMaxSize(),
     ) { innerPadding ->
         Box(
             contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .statusBarsPadding(),
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -76,21 +178,40 @@ fun OnboardingSignInScreen(
                         vertical = UpaharDimens.Space24,
                     ),
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.upahar_official_logo),
-                    contentDescription = stringResource(R.string.brand_logo_content_description),
-                    contentScale = ContentScale.Fit,
+                Surface(
+                    shape = CircleShape,
+                    color = SurfaceWhite,
+                    tonalElevation = UpaharDimens.CardTonalElevation,
                     modifier = Modifier
-                        .widthIn(max = 190.dp)
-                        .height(180.dp),
-                )
+                        .size(132.dp)
+                        .shadow(
+                            elevation = UpaharDimens.CardShadowElevation,
+                            shape = CircleShape,
+                            ambientColor = CardShadowAmbient,
+                            spotColor = CardShadow,
+                        ),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(UpaharDimens.Space16),
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.upahar_official_logo),
+                            contentDescription = stringResource(R.string.brand_logo_content_description),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
 
-                Spacer(modifier = Modifier.height(UpaharDimens.Space20))
+                Spacer(modifier = Modifier.height(UpaharDimens.Space24))
 
                 Text(
                     text = stringResource(R.string.onboarding_headline),
                     style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
                 )
 
@@ -105,110 +226,36 @@ fun OnboardingSignInScreen(
 
                 Spacer(modifier = Modifier.height(UpaharDimens.Space24))
 
-                OnboardingValueCard(
-                    icon = Icons.Outlined.VolunteerActivism,
-                    iconBackground = SoftGreen,
-                    iconTint = MaterialTheme.colorScheme.primary,
-                    title = stringResource(R.string.onboarding_value_free_title),
-                    description = stringResource(R.string.onboarding_value_free_desc),
-                )
-
-                Spacer(modifier = Modifier.height(UpaharDimens.Space12))
-
-                OnboardingValueCard(
-                    icon = Icons.Outlined.LocationOn,
-                    iconBackground = SoftGreen,
-                    iconTint = MaterialTheme.colorScheme.primary,
-                    title = stringResource(R.string.onboarding_value_local_title),
-                    description = stringResource(R.string.onboarding_value_local_desc),
-                )
-
-                Spacer(modifier = Modifier.height(UpaharDimens.Space12))
-
-                OnboardingValueCard(
-                    icon = Icons.Outlined.VerifiedUser,
-                    iconBackground = SoftOrange,
-                    iconTint = GiftOrange,
-                    title = stringResource(R.string.onboarding_value_consent_title),
-                    description = stringResource(R.string.onboarding_value_consent_desc),
-                )
-
-                Spacer(modifier = Modifier.height(UpaharDimens.Space24))
-
-                if (uiState.errorResType != null) {
-                    val errorMessage = when (uiState.errorResType) {
-                        AuthErrorType.MISSING_CONFIG -> stringResource(R.string.auth_error_missing_config)
-                        AuthErrorType.GENERIC -> stringResource(R.string.auth_error_generic)
-                    }
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = UpaharDimens.Space16),
-                    ) {
-                        Text(
-                            text = errorMessage,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(UpaharDimens.Space12),
-                        )
-                    }
-                }
-
-                UpaharButtonPrimary(
-                    text = stringResource(R.string.action_continue_with_google),
-                    onClick = onContinueWithGoogleClick,
-                    isLoading = uiState.isSigningIn,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Login,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    modifier = Modifier.testTag("continue_with_google_button"),
-                )
-
-                Spacer(modifier = Modifier.height(UpaharDimens.Space12))
-
-                Text(
-                    text = stringResource(R.string.onboarding_legal_notice),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    TextButton(
-                        onClick = { onOpenLegalDocument(LegalDocType.TERMS) },
-                        modifier = Modifier.testTag("open_terms_button"),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.legal_terms_title),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    Text(
-                        text = "·",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    OnboardingValueCard(
+                        icon = Icons.Outlined.VolunteerActivism,
+                        iconBackground = SoftGreen,
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        title = stringResource(R.string.onboarding_value_free_title),
+                        description = stringResource(R.string.onboarding_value_free_desc),
                     )
-                    TextButton(
-                        onClick = { onOpenLegalDocument(LegalDocType.PRIVACY) },
-                        modifier = Modifier.testTag("open_privacy_button"),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.legal_privacy_title),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
+
+                    OnboardingValueCard(
+                        icon = Icons.Outlined.LocationOn,
+                        iconBackground = SoftGreen,
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        title = stringResource(R.string.onboarding_value_local_title),
+                        description = stringResource(R.string.onboarding_value_local_desc),
+                    )
+
+                    OnboardingValueCard(
+                        icon = Icons.Outlined.VerifiedUser,
+                        iconBackground = SoftOrange,
+                        iconTint = GiftOrangeDark,
+                        title = stringResource(R.string.onboarding_value_consent_title),
+                        description = stringResource(R.string.onboarding_value_consent_desc),
+                    )
                 }
+
+                Spacer(modifier = Modifier.height(UpaharDimens.Space16))
             }
         }
     }
@@ -222,38 +269,38 @@ private fun OnboardingValueCard(
     title: String,
     description: String,
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.background,
-        border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outline),
+    UpaharCard(
+        contentPadding = PaddingValues(UpaharDimens.CardPadding),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(UpaharDimens.Space16),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Surface(
                 shape = CircleShape,
                 color = iconBackground,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(44.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = iconTint,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(UpaharDimens.Space12))
-            Column {
+            Spacer(modifier = Modifier.width(UpaharDimens.Space16))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space2),
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(modifier = Modifier.height(UpaharDimens.Space2))
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,

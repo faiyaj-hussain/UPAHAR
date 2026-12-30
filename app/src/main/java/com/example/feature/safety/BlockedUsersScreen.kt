@@ -1,6 +1,5 @@
 package com.example.feature.safety
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,12 +8,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -22,21 +20,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,12 +48,13 @@ import com.example.domain.model.BlockedUser
 import com.example.ui.components.EmptyState
 import com.example.ui.components.ErrorState
 import com.example.ui.components.LoadingState
+import com.example.ui.components.UpaharButtonSecondary
+import com.example.ui.components.UpaharCard
 import com.example.ui.components.UpaharConfirmDialog
-import com.example.ui.theme.PillShape
+import com.example.ui.components.UpaharTopBar
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.UpaharDimens
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BlockedUsersScreen(
     onNavigateBack: () -> Unit,
@@ -101,31 +91,18 @@ fun BlockedUsersScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.navigationBarsPadding(),
+            )
+        },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.blocked_users_title),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.testTag("blocked_users_back_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                ),
+            UpaharTopBar(
+                title = stringResource(R.string.blocked_users_title),
+                onNavigateBack = onNavigateBack,
+                backTestTag = "blocked_users_back_button",
             )
         },
     ) { innerPadding ->
@@ -133,7 +110,8 @@ fun BlockedUsersScreen(
             contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .navigationBarsPadding(),
         ) {
             when (val state = uiState) {
                 BlockedUsersUiState.Loading -> LoadingState()
@@ -154,7 +132,7 @@ fun BlockedUsersScreen(
                                 horizontal = UpaharDimens.ScreenHorizontalPadding,
                                 vertical = UpaharDimens.Space16,
                             ),
-                            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
+                            verticalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .widthIn(max = UpaharDimens.MaxContentWidth)
@@ -215,24 +193,23 @@ private fun BlockedUserCard(
     }
     val initial = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "N"
 
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outline),
+    UpaharCard(
+        contentPadding = PaddingValues(
+            horizontal = UpaharDimens.Space16,
+            vertical = UpaharDimens.Space12,
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("blocked_user_card_${user.blockedUid}"),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = UpaharDimens.Space16, vertical = UpaharDimens.Space12),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(SoftGreen),
             ) {
@@ -253,30 +230,14 @@ private fun BlockedUserCard(
                 )
             }
             Spacer(modifier = Modifier.width(UpaharDimens.Space8))
-            OutlinedButton(
+            UpaharButtonSecondary(
+                text = stringResource(R.string.blocked_users_unblock_button),
                 onClick = onUnblockClick,
                 enabled = !isAnyBusy,
-                shape = PillShape,
-                border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outlineVariant),
-                contentPadding = PaddingValues(horizontal = UpaharDimens.Space16, vertical = UpaharDimens.Space8),
-                modifier = Modifier
-                    .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
-                    .testTag("unblock_user_${user.blockedUid}"),
-            ) {
-                if (isUnblocking) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.blocked_users_unblock_button),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
+                isLoading = isUnblocking,
+                fillMaxWidth = false,
+                modifier = Modifier.testTag("unblock_user_${user.blockedUid}"),
+            )
         }
     }
 }

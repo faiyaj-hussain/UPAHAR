@@ -1,18 +1,22 @@
 package com.example.feature.listing
 
 import android.net.Uri
+import android.util.Log
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.example.BuildConfig
 import com.example.R
 import com.example.core.AppConfig
 import com.example.core.UserFacingError
 import com.example.core.mapThrowableToUserError
 import com.example.data.location.LocationProvider
+import com.example.data.media.SupabaseStorageException
 import com.example.data.preferences.AreaPreset
 import com.example.data.preferences.DiscoveryPreferencesDataStore
+import java.io.IOException
 import com.example.domain.model.GiftCategory
 import com.example.domain.model.ItemCondition
 import com.example.domain.model.ListingPhotoInput
@@ -37,6 +41,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+sealed interface ListingUploadError {
+    data object NotConfigured : ListingUploadError
+    data object Unauthenticated : ListingUploadError
+    data object AccessDenied : ListingUploadError
+    data class HttpError(val statusCode: Int) : ListingUploadError
+    data object Network : ListingUploadError
+    data object ImageProcessing : ListingUploadError
+    data object Generic : ListingUploadError
+}
+
 data class CreateEditListingUiState(
     val editingItemId: String? = null,
     val isLoadingExisting: Boolean = false,
@@ -55,11 +69,13 @@ data class CreateEditListingUiState(
     val isSubmitting: Boolean = false,
     val uploadProgress: PhotoUploadProgress? = null,
     val submissionError: UserFacingError? = null,
-    val uploadErrorBanner: Boolean = false,
+    val uploadError: ListingUploadError? = null,
     val showAreaSheet: Boolean = false,
     val isLocating: Boolean = false,
     @param:StringRes val locationErrorRes: Int? = null,
 ) {
+    val uploadErrorBanner: Boolean
+        get() = uploadError != null
     val isEditMode: Boolean
         get() = editingItemId != null
     val remainingPhotoSlots: Int
@@ -174,7 +190,7 @@ class CreateEditListingViewModel @Inject constructor(
             state.copy(
                 photos = state.photos + additions,
                 photosError = false,
-                uploadErrorBanner = false,
+                uploadError = null,
                 submissionError = null,
             )
         }
@@ -184,7 +200,7 @@ class CreateEditListingViewModel @Inject constructor(
         _uiState.update { state ->
             if (index !in state.photos.indices) return@update state
             val next = state.photos.toMutableList().apply { removeAt(index) }
-            state.copy(photos = next, photosError = false)
+            state.copy(photos = next, photosError = false, uploadError = null)
         }
     }
 
@@ -283,7 +299,7 @@ class CreateEditListingViewModel @Inject constructor(
                     photosError = photosError,
                     areaError = areaError,
                     submissionError = null,
-                    uploadErrorBanner = false,
+                    uploadError = null,
                 )
             }
             return
@@ -295,7 +311,7 @@ class CreateEditListingViewModel @Inject constructor(
                 isSubmitting = true,
                 uploadProgress = null,
                 submissionError = null,
-                uploadErrorBanner = false,
+                uploadError = null,
             )
         }
 
@@ -358,16 +374,58 @@ class CreateEditListingViewModel @Inject constructor(
     }
 
     private fun handleSubmitFailure(error: Throwable) {
-        val isStorageError = error.javaClass.name.contains("Storage", ignoreCase = true) ||
-            (error.message?.contains("storage", ignoreCase = true) == true) ||
-            (error.message?.contains("image", ignoreCase = true) == true)
+        val causes = generateSequence(error) { it.cause }.toList()
+        val storageException = causes.filterIsInstance<SupabaseStorageException>().firstOrNull()
+        val ioException = causes.filterIsInstance<IOException>().firstOrNull()
+
+        val uploadError: ListingUploadError? = when (storageException) {
+            is SupabaseStorageException.NotConfigured -> ListingUploadError.NotConfigured
+            is SupabaseStorageException.Unauthenticated -> ListingUploadError.Unauthenticated
+            is SupabaseStorageException.PermissionDenied -> ListingUploadError.AccessDenied
+            is SupabaseStorageException.RequestFailed -> ListingUploadError.HttpError(storageException.httpCode)
+            is SupabaseStorageException.ImageProcessingFailed,
+            is SupabaseStorageException.InvalidInput -> ListingUploadError.ImageProcessing
+            null -> when {
+                ioException != null -> ListingUploadError.Network
+                error.javaClass.name.contains("Storage", ignoreCase = true) -> ListingUploadError.Generic
+                error.message?.contains("image", ignoreCase = true) == true ||
+                    error.message?.contains("webp", ignoreCase = true) == true -> ListingUploadError.ImageProcessing
+                else -> null
+            }
+        }
+
+        if (BuildConfig.DEBUG && storageException != null) {
+            val httpStatus = when (storageException) {
+                is SupabaseStorageException.Unauthenticated -> storageException.httpCode
+                is SupabaseStorageException.PermissionDenied -> storageException.httpCode
+                is SupabaseStorageException.RequestFailed -> storageException.httpCode
+                else -> null
+            }
+            val supabaseErrorCode = when (storageException) {
+                is SupabaseStorageException.Unauthenticated -> storageException.errorCode
+                is SupabaseStorageException.PermissionDenied -> storageException.errorCode
+                is SupabaseStorageException.RequestFailed -> storageException.errorCode
+                else -> null
+            }
+            runCatching {
+                Log.w(
+                    TAG,
+                    "Listing photo upload failed: type=${storageException.javaClass.simpleName}, httpStatus=${httpStatus ?: "none"}, errorCode=${supabaseErrorCode ?: "none"}",
+                )
+            }
+        }
+
         _uiState.update {
             it.copy(
                 isSubmitting = false,
                 uploadProgress = null,
-                uploadErrorBanner = isStorageError,
-                submissionError = if (isStorageError) null else mapThrowableToUserError(error),
+                uploadError = uploadError,
+                submissionError = if (uploadError != null) null else mapThrowableToUserError(error),
             )
         }
+    }
+
+    private companion object {
+        const val TAG = "CreateEditListingVM"
     }
 }

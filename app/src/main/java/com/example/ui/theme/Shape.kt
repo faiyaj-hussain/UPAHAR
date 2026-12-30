@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
-// UPAHAR_DESIGN.md §5 — Consistent corner radii
+// Unified UPAHAR corner radius system: 20dp cards, 24dp headers/sheets/dialogs, pill buttons/chips
 val UpaharShapes = Shapes(
     extraSmall = RoundedCornerShape(10.dp),
     small = RoundedCornerShape(12.dp),
@@ -13,5 +13,11 @@ val UpaharShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp),
 )
 
-val TextFieldShape = RoundedCornerShape(14.dp)
+val CardShape = RoundedCornerShape(20.dp)
+val HeaderBottomShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+val SheetTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+val DialogShape = RoundedCornerShape(24.dp)
+val TextFieldShape = RoundedCornerShape(16.dp)
 val PillShape = RoundedCornerShape(percent = 50)
+val ChipShape = PillShape
+val ButtonShape = PillShape

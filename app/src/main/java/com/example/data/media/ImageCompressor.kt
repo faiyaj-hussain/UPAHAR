@@ -13,6 +13,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -29,6 +30,9 @@ import kotlin.math.roundToInt
 @Singleton
 class ImageCompressor internal constructor(
     private val context: Context,
+    private val decodeBounds: (InputStream, BitmapFactory.Options) -> Bitmap? = { stream, options ->
+        BitmapFactory.decodeStream(stream, null, options)
+    },
     private val bitmapEncoder: (Bitmap, Bitmap.CompressFormat, Int, OutputStream) -> Boolean,
 ) {
     @Inject
@@ -54,9 +58,11 @@ class ImageCompressor internal constructor(
             val exifOrientation = readExifOrientation(uri)
 
             val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, boundsOptions)
-            } ?: return@withContext Result.failure(IllegalArgumentException("Unable to read selected image."))
+            val boundsStream = context.contentResolver.openInputStream(uri)
+                ?: return@withContext Result.failure(IllegalArgumentException("Unable to read selected image."))
+            boundsStream.use { stream ->
+                decodeBounds(stream, boundsOptions)
+            }
 
             val srcWidth = boundsOptions.outWidth
             val srcHeight = boundsOptions.outHeight

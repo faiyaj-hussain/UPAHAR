@@ -4,35 +4,28 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.AppConfig
@@ -49,13 +43,21 @@ import com.example.domain.model.DiscoveryFilter
 import com.example.domain.model.DiscoverySortOrder
 import com.example.domain.model.GiftCategory
 import com.example.domain.model.ItemCondition
+import com.example.ui.components.UpaharBottomActionBar
 import com.example.ui.components.UpaharButtonPrimary
+import com.example.ui.components.UpaharCard
+import com.example.ui.components.UpaharSectionHeader
+import com.example.ui.components.UpaharSelectableChip
+import com.example.ui.components.UpaharTextButton
 import com.example.ui.components.UpaharTextField
+import com.example.ui.components.UpaharTopBar
 import com.example.ui.components.labelRes
+import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.ChipShape
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.UpaharDimens
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchFiltersScreen(
     initialFilter: DiscoveryFilter,
@@ -78,67 +80,36 @@ fun SearchFiltersScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Column {
-                    CenterAlignedTopAppBar(
-                        title = {
-                            Text(
-                                text = stringResource(R.string.search_filters_title),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
+            UpaharTopBar(
+                title = stringResource(R.string.search_filters_title),
+                onNavigateBack = onNavigateBack,
+                backTestTag = "search_filters_back_button",
+                actions = {
+                    UpaharTextButton(
+                        text = stringResource(R.string.action_reset),
+                        onClick = {
+                            query = ""
+                            radiusKm = AppConfig.DEFAULT_RADIUS_KM
+                            categoryId = null
+                            condition = null
+                            sortOrder = DiscoverySortOrder.NEAREST
                         },
-                        navigationIcon = {
-                            IconButton(
-                                onClick = onNavigateBack,
-                                modifier = Modifier.testTag("search_filters_back_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.action_back),
-                                )
-                            }
-                        },
-                        actions = {
-                            TextButton(
-                                onClick = {
-                                    query = ""
-                                    radiusKm = AppConfig.DEFAULT_RADIUS_KM
-                                    categoryId = null
-                                    condition = null
-                                    sortOrder = DiscoverySortOrder.NEAREST
-                                },
-                                modifier = Modifier.testTag("search_filters_reset_button"),
-                            ) {
-                                Text(stringResource(R.string.action_reset))
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                        ),
+                        modifier = Modifier.testTag("search_filters_reset_button"),
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                }
-            }
+                },
+            )
         },
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    UpaharButtonPrimary(
-                        text = stringResource(R.string.filters_apply_button),
-                        onClick = {
-                            onApply(query, radiusKm, categoryId, condition, sortOrder)
-                        },
-                        modifier = Modifier
-                            .navigationBarsPadding()
-                            .padding(
-                                horizontal = UpaharDimens.ScreenHorizontalPadding,
-                                vertical = UpaharDimens.Space12,
-                            )
-                            .testTag("search_filters_apply_button"),
-                    )
-                }
+            UpaharBottomActionBar {
+                UpaharButtonPrimary(
+                    text = stringResource(R.string.filters_apply_button),
+                    onClick = {
+                        onApply(query, radiusKm, categoryId, condition, sortOrder)
+                    },
+                    modifier = Modifier.testTag("search_filters_apply_button"),
+                )
             }
         },
         modifier = modifier.fillMaxSize(),
@@ -148,248 +119,217 @@ fun SearchFiltersScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space20),
+                verticalArrangement = Arrangement.spacedBy(UpaharDimens.SectionSpacing),
                 modifier = Modifier
-                    .widthIn(max = 600.dp)
+                    .widthIn(max = UpaharDimens.MaxContentWidth)
                     .fillMaxWidth()
                     .padding(
                         horizontal = UpaharDimens.ScreenHorizontalPadding,
-                        vertical = UpaharDimens.Space20,
+                        vertical = UpaharDimens.Space16,
                     ),
             ) {
-                // Keyword token search
-                UpaharTextField(
-                    label = stringResource(R.string.search_input_label),
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = stringResource(R.string.search_input_hint),
-                    supportingText = stringResource(R.string.search_token_note),
-                    modifier = Modifier.testTag("search_filters_query_input"),
-                )
+                // Grouped Search & Active Filters card
+                UpaharCard(modifier = Modifier.fillMaxWidth()) {
+                    UpaharTextField(
+                        label = stringResource(R.string.search_input_label),
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = stringResource(R.string.search_input_hint),
+                        supportingText = stringResource(R.string.search_token_note),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        modifier = Modifier.testTag("search_filters_query_input"),
+                    )
 
-                // Removable active filters summary
-                val hasActiveDraft = query.isNotBlank() || categoryId != null || condition != null
-                if (hasActiveDraft) {
-                    Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8)) {
+                    val hasActiveDraft = query.isNotBlank() || categoryId != null || condition != null
+                    if (hasActiveDraft) {
+                        Spacer(modifier = Modifier.height(UpaharDimens.Space16))
                         Text(
                             text = stringResource(R.string.filters_active_label),
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
+                        Spacer(modifier = Modifier.height(UpaharDimens.Space8))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                             verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                         ) {
                             if (query.isNotBlank()) {
-                                InputChip(
-                                    selected = true,
-                                    onClick = { query = "" },
-                                    label = { Text("\"${query.trim()}\"") },
-                                    trailingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Close,
-                                            contentDescription = stringResource(R.string.action_clear),
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    },
-                                    colors = InputChipDefaults.inputChipColors(
-                                        selectedContainerColor = SoftGreen,
-                                        selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                    ),
+                                RemovableFilterPill(
+                                    label = "\"${query.trim()}\"",
+                                    onClear = { query = "" },
                                 )
                             }
                             if (categoryId != null) {
-                                InputChip(
-                                    selected = true,
-                                    onClick = { categoryId = null },
-                                    label = { Text(GiftCategory.nameForId(categoryId!!, categories)) },
-                                    trailingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Close,
-                                            contentDescription = stringResource(R.string.action_clear),
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    },
-                                    colors = InputChipDefaults.inputChipColors(
-                                        selectedContainerColor = SoftGreen,
-                                        selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                    ),
+                                RemovableFilterPill(
+                                    label = GiftCategory.nameForId(categoryId!!, categories),
+                                    onClear = { categoryId = null },
                                 )
                             }
                             if (condition != null) {
-                                InputChip(
-                                    selected = true,
-                                    onClick = { condition = null },
-                                    label = { Text(stringResource(condition!!.labelRes())) },
-                                    trailingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Close,
-                                            contentDescription = stringResource(R.string.action_clear),
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    },
-                                    colors = InputChipDefaults.inputChipColors(
-                                        selectedContainerColor = SoftGreen,
-                                        selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                    ),
+                                RemovableFilterPill(
+                                    label = stringResource(condition!!.labelRes()),
+                                    onClear = { condition = null },
                                 )
                             }
                         }
                     }
                 }
 
-                // Radius options (1, 3, 5, 10, 20 km + Entire area per PRD F4)
-                Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8)) {
-                    Text(
-                        text = stringResource(R.string.filters_radius_label),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
+                // Distance Radius section
+                UpaharCard(modifier = Modifier.fillMaxWidth()) {
+                    UpaharSectionHeader(title = stringResource(R.string.filters_radius_label))
+                    Spacer(modifier = Modifier.height(UpaharDimens.ItemSpacing))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                         verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                     ) {
                         AppConfig.RADIUS_OPTIONS_KM.forEach { km ->
-                            FilterChip(
+                            UpaharSelectableChip(
+                                label = stringResource(R.string.home_radius_badge, km),
                                 selected = radiusKm == km,
                                 onClick = { radiusKm = km },
-                                label = { Text(stringResource(R.string.home_radius_badge, km)) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = SoftGreen,
-                                    selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                ),
+                                onCard = true,
                                 modifier = Modifier.testTag("filter_radius_$km"),
                             )
                         }
-                        FilterChip(
+                        UpaharSelectableChip(
+                            label = stringResource(R.string.home_radius_entire_area),
                             selected = radiusKm == null,
                             onClick = { radiusKm = null },
-                            label = { Text(stringResource(R.string.home_radius_entire_area)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SoftGreen,
-                                selectedLabelColor = MaterialTheme.colorScheme.primary,
-                            ),
+                            onCard = true,
                             modifier = Modifier.testTag("filter_radius_entire"),
                         )
                     }
                 }
 
-                // Categories (All 8 PRD categories)
-                Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8)) {
-                    Text(
-                        text = stringResource(R.string.filters_category_label),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
+                // Categories section
+                UpaharCard(modifier = Modifier.fillMaxWidth()) {
+                    UpaharSectionHeader(title = stringResource(R.string.filters_category_label))
+                    Spacer(modifier = Modifier.height(UpaharDimens.ItemSpacing))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                         verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                     ) {
-                        FilterChip(
+                        UpaharSelectableChip(
+                            label = stringResource(R.string.home_category_all),
                             selected = categoryId == null,
                             onClick = { categoryId = null },
-                            label = { Text(stringResource(R.string.home_category_all)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SoftGreen,
-                                selectedLabelColor = MaterialTheme.colorScheme.primary,
-                            ),
+                            onCard = true,
                             modifier = Modifier.testTag("filter_category_all"),
                         )
                         categories.forEach { cat ->
-                            FilterChip(
+                            UpaharSelectableChip(
+                                label = cat.name,
                                 selected = categoryId == cat.id,
                                 onClick = {
                                     categoryId = if (categoryId == cat.id) null else cat.id
                                 },
-                                label = { Text(cat.name) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = SoftGreen,
-                                    selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                ),
+                                onCard = true,
                                 modifier = Modifier.testTag("filter_category_${cat.id}"),
                             )
                         }
                     }
                 }
 
-                // Conditions (All 5 PRD options confirmed by product owner)
-                Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8)) {
-                    Text(
-                        text = stringResource(R.string.filters_condition_label),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
+                // Condition section
+                UpaharCard(modifier = Modifier.fillMaxWidth()) {
+                    UpaharSectionHeader(title = stringResource(R.string.filters_condition_label))
+                    Spacer(modifier = Modifier.height(UpaharDimens.ItemSpacing))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                         verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                     ) {
-                        FilterChip(
+                        UpaharSelectableChip(
+                            label = stringResource(R.string.filters_condition_any),
                             selected = condition == null,
                             onClick = { condition = null },
-                            label = { Text(stringResource(R.string.filters_condition_any)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SoftGreen,
-                                selectedLabelColor = MaterialTheme.colorScheme.primary,
-                            ),
+                            onCard = true,
                             modifier = Modifier.testTag("filter_condition_any"),
                         )
                         ItemCondition.entries.forEach { cond ->
-                            FilterChip(
+                            UpaharSelectableChip(
+                                label = stringResource(cond.labelRes()),
                                 selected = condition == cond,
                                 onClick = {
                                     condition = if (condition == cond) null else cond
                                 },
-                                label = { Text(stringResource(cond.labelRes())) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = SoftGreen,
-                                    selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                ),
+                                onCard = true,
                                 modifier = Modifier.testTag("filter_condition_${cond.wireValue}"),
                             )
                         }
                     }
                 }
 
-                // Sort Order
-                Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8)) {
-                    Text(
-                        text = stringResource(R.string.filters_sort_label),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
+                // Sort Order section
+                UpaharCard(modifier = Modifier.fillMaxWidth()) {
+                    UpaharSectionHeader(title = stringResource(R.string.filters_sort_label))
+                    Spacer(modifier = Modifier.height(UpaharDimens.ItemSpacing))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                         verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                     ) {
-                        FilterChip(
+                        UpaharSelectableChip(
+                            label = stringResource(R.string.filters_sort_nearest),
                             selected = sortOrder == DiscoverySortOrder.NEAREST,
                             onClick = { sortOrder = DiscoverySortOrder.NEAREST },
-                            label = { Text(stringResource(R.string.filters_sort_nearest)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SoftGreen,
-                                selectedLabelColor = MaterialTheme.colorScheme.primary,
-                            ),
+                            onCard = true,
                             modifier = Modifier.testTag("filter_sort_nearest"),
                         )
-                        FilterChip(
+                        UpaharSelectableChip(
+                            label = stringResource(R.string.filters_sort_recent),
                             selected = sortOrder == DiscoverySortOrder.MOST_RECENT,
                             onClick = { sortOrder = DiscoverySortOrder.MOST_RECENT },
-                            label = { Text(stringResource(R.string.filters_sort_recent)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SoftGreen,
-                                selectedLabelColor = MaterialTheme.colorScheme.primary,
-                            ),
+                            onCard = true,
                             modifier = Modifier.testTag("filter_sort_recent"),
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(UpaharDimens.Space16))
+                Spacer(modifier = Modifier.height(UpaharDimens.Space8))
             }
+        }
+    }
+}
+
+@Composable
+private fun RemovableFilterPill(
+    label: String,
+    onClear: () -> Unit,
+) {
+    Surface(
+        onClick = onClear,
+        shape = ChipShape,
+        color = SoftGreen,
+        contentColor = BrandGreenDark,
+        modifier = Modifier.minimumInteractiveComponentSize(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .defaultMinSize(minHeight = 36.dp)
+                .padding(horizontal = UpaharDimens.Space12, vertical = 6.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = BrandGreenDark,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.Outlined.Close,
+                contentDescription = stringResource(R.string.action_clear),
+                tint = BrandGreenDark,
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }

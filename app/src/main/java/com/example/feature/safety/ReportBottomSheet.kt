@@ -19,14 +19,11 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,15 +38,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.model.ReportDraft
 import com.example.domain.model.ReportReason
 import com.example.domain.model.ReportTargetType
 import com.example.domain.model.SafetyRules
 import com.example.ui.components.UpaharButtonPrimary
+import com.example.ui.components.UpaharSheet
+import com.example.ui.components.UpaharSheetHeader
 import com.example.ui.components.UpaharTextField
-import com.example.ui.theme.SoftOrange
+import com.example.ui.theme.InkOnWarm
+import com.example.ui.theme.SoftGreen
+import com.example.ui.theme.SurfaceAlt
 import com.example.ui.theme.UpaharDimens
+import com.example.ui.theme.WarningContainerLight
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,10 +79,9 @@ fun ReportBottomSheet(
         stringResource(R.string.report_sheet_title_neighbor)
     }
 
-    ModalBottomSheet(
+    UpaharSheet(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
@@ -90,47 +92,22 @@ fun ReportBottomSheet(
                 .imePadding()
                 .padding(bottom = UpaharDimens.Space24),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Flag,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                    Text(
-                        text = sheetTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                IconButton(
-                    onClick = onDismiss,
-                    enabled = !isSubmitting,
-                    modifier = Modifier.testTag("report_sheet_close_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.action_close),
-                    )
-                }
-            }
-
-            if (!targetTitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(UpaharDimens.Space4))
-                Text(
-                    text = targetTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            UpaharSheetHeader(
+                title = sheetTitle,
+                subtitle = targetTitle?.takeIf { it.isNotBlank() },
+                trailing = {
+                    IconButton(
+                        onClick = onDismiss,
+                        enabled = !isSubmitting,
+                        modifier = Modifier.testTag("report_sheet_close_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = stringResource(R.string.action_close),
+                        )
+                    }
+                },
+            )
 
             Spacer(modifier = Modifier.height(UpaharDimens.Space8))
             Text(
@@ -139,36 +116,50 @@ fun ReportBottomSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Spacer(modifier = Modifier.height(UpaharDimens.Space16))
+            Spacer(modifier = Modifier.height(UpaharDimens.Space20))
             Text(
                 text = stringResource(R.string.report_sheet_reason_label),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(modifier = Modifier.height(UpaharDimens.Space8))
+            Spacer(modifier = Modifier.height(UpaharDimens.ItemSpacing))
 
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
             ) {
-                Column(modifier = Modifier.selectableGroup()) {
-                    ReportReason.entries.forEachIndexed { index, reason ->
-                        val isSelected = selectedReason == reason
+                ReportReason.entries.forEach { reason ->
+                    val isSelected = selectedReason == reason
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (isSelected) SoftGreen else SurfaceAlt,
+                        border = if (isSelected) {
+                            BorderStroke(
+                                UpaharDimens.SelectionBorderWidth,
+                                MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            null
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 52.dp)
+                            .selectable(
+                                selected = isSelected,
+                                enabled = !isSubmitting,
+                                role = Role.RadioButton,
+                                onClick = { selectedReason = reason },
+                            )
+                            .testTag("report_reason_${reason.wireValue}"),
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
-                                .selectable(
-                                    selected = isSelected,
-                                    enabled = !isSubmitting,
-                                    role = Role.RadioButton,
-                                    onClick = { selectedReason = reason },
-                                )
-                                .padding(horizontal = UpaharDimens.Space12, vertical = UpaharDimens.Space8)
-                                .testTag("report_reason_${reason.wireValue}"),
+                            modifier = Modifier.padding(
+                                horizontal = UpaharDimens.Space12,
+                                vertical = UpaharDimens.Space12,
+                            ),
                         ) {
                             RadioButton(
                                 selected = isSelected,
@@ -178,18 +169,16 @@ fun ReportBottomSheet(
                             Spacer(modifier = Modifier.width(UpaharDimens.Space12))
                             Text(
                                 text = reason.displayLabel(),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
                             )
-                        }
-                        if (index < ReportReason.entries.lastIndex) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(UpaharDimens.Space16))
+            Spacer(modifier = Modifier.height(UpaharDimens.Space20))
             UpaharTextField(
                 label = stringResource(R.string.report_sheet_details_label),
                 value = details,
@@ -205,22 +194,22 @@ fun ReportBottomSheet(
             )
 
             if (showAlsoBlockOption) {
-                Spacer(modifier = Modifier.height(UpaharDimens.Space12))
+                Spacer(modifier = Modifier.height(UpaharDimens.Space16))
                 val alsoBlockLabel = if (!neighborNameForBlock.isNullOrBlank()) {
                     stringResource(R.string.report_sheet_also_block, neighborNameForBlock)
                 } else {
                     stringResource(R.string.report_sheet_also_block_generic)
                 }
                 Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = SoftOrange,
+                    shape = MaterialTheme.shapes.medium,
+                    color = WarningContainerLight,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
+                            .defaultMinSize(minHeight = 52.dp)
                             .toggleable(
                                 value = alsoBlock,
                                 enabled = !isSubmitting,
@@ -238,14 +227,15 @@ fun ReportBottomSheet(
                         Spacer(modifier = Modifier.width(UpaharDimens.Space8))
                         Text(
                             text = alsoBlockLabel,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = InkOnWarm,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(UpaharDimens.Space20))
+            Spacer(modifier = Modifier.height(UpaharDimens.Space24))
             UpaharButtonPrimary(
                 text = stringResource(R.string.report_sheet_submit_button),
                 onClick = {
@@ -263,6 +253,7 @@ fun ReportBottomSheet(
                 },
                 enabled = isDetailsValid && !isSubmitting,
                 isLoading = isSubmitting,
+                isDestructive = true,
                 modifier = Modifier.testTag("report_submit_button"),
             )
         }

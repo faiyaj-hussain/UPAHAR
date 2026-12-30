@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">UPAHAR</string>
     <string name="brand_logo_content_description">UPAHAR logo. Give freely. Receive meaningfully.</string>
+    <string name="splash_tagline">Give freely. Receive meaningfully.</string>
 
     <!-- Onboarding & Authentication -->
     <string name="onboarding_headline">Give what you no longer need.</string>
@@ -49,6 +50,7 @@
 
     <!-- Home Discovery Feed (M2) -->
     <string name="home_section_title">Gifts near you</string>
+    <string name="home_header_tagline">Give what you no longer need.</string>
     <string name="home_available_count">%1$d available</string>
     <string name="home_radius_badge">About %1$d km</string>
     <string name="home_radius_entire_area">Entire area</string>
@@ -102,6 +104,13 @@
     <string name="edit_listing_title">Edit gift</string>
     <string name="listing_photos_label">Photos (1–5) *</string>
     <string name="listing_photos_count">%1$d of 5 added</string>
+    <string name="listing_photos_helper">Clear, well-lit photos help neighbors see what you are gifting.</string>
+    <string name="listing_photos_empty_subtitle">Add 1 to 5 photos · first photo is the cover</string>
+    <string name="listing_photo_cover_badge">Cover</string>
+    <string name="listing_photo_uploaded_cd">Photo uploaded</string>
+    <string name="listing_photo_uploading_cd">Uploading photo</string>
+    <string name="listing_section_details">Gift details</string>
+    <string name="listing_section_category_condition">Category and condition</string>
     <string name="listing_add_photo">Add photo</string>
     <string name="listing_remove_photo_cd">Remove photo</string>
     <string name="listing_photos_error">Add between 1 and 5 photos of the item.</string>
@@ -125,7 +134,13 @@
     <string name="listing_published_snackbar">Your gift is now live for nearby neighbors.</string>
     <string name="listing_updated_snackbar">Gift listing updated.</string>
     <string name="listing_removed_snackbar">Gift listing removed from nearby discovery.</string>
-    <string name="listing_upload_error">Could not upload one or more photos. Please check your connection or Firebase Storage setup and try again.</string>
+    <string name="listing_upload_error">Could not upload one or more photos. Please try again.</string>
+    <string name="listing_upload_error_not_configured">Photo storage is not configured in this build. Set Supabase Secrets and rebuild.</string>
+    <string name="listing_upload_error_auth">Sign-in verification failed while uploading photos (401 / auth). Please sign in again and retry.</string>
+    <string name="listing_upload_error_access_denied">Photo upload was denied by storage access policy (403 / RLS). Please try again or check storage permissions.</string>
+    <string name="listing_upload_error_http">Photo upload failed with storage HTTP error %1$d. Please try again.</string>
+    <string name="listing_upload_error_network">Network error while uploading photos. Please check your internet connection and try again.</string>
+    <string name="listing_upload_error_image_processing">Could not process one or more selected photos. Please choose a different image and try again.</string>
 
     <!-- Gift Details Screen (M2) -->
     <string name="gift_detail_title">Gift details</string>
@@ -145,6 +160,7 @@
     <string name="gift_detail_remove_confirm">Remove gift</string>
     <string name="gift_detail_unavailable_notice">This gift is currently %1$s and cannot be requested.</string>
     <string name="gift_detail_photo_counter">%1$d / %2$d</string>
+    <string name="gift_detail_page_indicator_cd">Photo %1$d of %2$d</string>
 
     <!-- Activity Tab -->
     <string name="activity_title">Activity</string>
@@ -331,6 +347,9 @@
     <string name="contact_exchange_status_closed">Closed</string>
     <string name="contact_exchange_status_revoked">Revoked</string>
     <string name="contact_exchange_consent_header">Mutual consent status</string>
+    <string name="contact_exchange_step_selected">Selected</string>
+    <string name="contact_exchange_step_consent">Both consent</string>
+    <string name="contact_exchange_step_ready">Contact ready</string>
     <string name="contact_exchange_owner_role">Gift owner</string>
     <string name="contact_exchange_recipient_role">Selected recipient</string>
     <string name="contact_exchange_consented_badge">Confirmed</string>
@@ -461,4 +480,5 @@
     <string name="help_safety_privacy_row">Privacy Policy</string>
     <string name="help_safety_terms_row">Terms of Service</string>
     <string name="legal_open_web_button">View full policy on web</string>
+    <string name="error_state_title">Something went wrong</string>
 </resources>

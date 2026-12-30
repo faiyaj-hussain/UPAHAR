@@ -1,6 +1,7 @@
 package com.example.feature.notifications
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,12 +9,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -26,9 +27,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.UpaharButtonPrimary
-import com.example.ui.components.UpaharButtonSecondary
+import com.example.ui.components.UpaharSheet
+import com.example.ui.components.UpaharTextButton
 import com.example.ui.theme.BrandGreen
-import com.example.ui.theme.PillShape
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.UpaharDimens
 
@@ -44,31 +45,41 @@ fun NotificationPermissionSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    UpaharSheet(
         onDismissRequest = onNotNowClicked,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
+            verticalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = UpaharDimens.Space24, vertical = UpaharDimens.Space8)
+                .padding(horizontal = UpaharDimens.ScreenHorizontalPadding)
                 .navigationBarsPadding()
+                .padding(bottom = UpaharDimens.Space20)
                 .testTag("notification_permission_sheet"),
         ) {
             Surface(
-                shape = PillShape,
-                color = SoftGreen,
-                modifier = Modifier.size(56.dp),
+                shape = CircleShape,
+                color = SoftGreen.copy(alpha = 0.55f),
+                modifier = Modifier.size(72.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.NotificationsActive,
-                    contentDescription = null,
-                    tint = BrandGreen,
-                    modifier = Modifier.padding(14.dp),
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Surface(
+                        shape = CircleShape,
+                        color = SoftGreen,
+                        modifier = Modifier.size(52.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.NotificationsActive,
+                                contentDescription = null,
+                                tint = BrandGreen,
+                                modifier = Modifier.size(26.dp),
+                            )
+                        }
+                    }
+                }
             }
 
             Text(
@@ -85,7 +96,7 @@ fun NotificationPermissionSheet(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(UpaharDimens.Space4))
+            Spacer(modifier = Modifier.height(UpaharDimens.Space8))
 
             UpaharButtonPrimary(
                 text = stringResource(R.string.notifications_prompt_allow),
@@ -93,13 +104,14 @@ fun NotificationPermissionSheet(
                 modifier = Modifier.testTag("notification_prompt_allow_button"),
             )
 
-            UpaharButtonSecondary(
+            UpaharTextButton(
                 text = stringResource(R.string.notifications_prompt_not_now),
                 onClick = onNotNowClicked,
-                modifier = Modifier.testTag("notification_prompt_not_now_button"),
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("notification_prompt_not_now_button"),
             )
-
-            Spacer(modifier = Modifier.height(UpaharDimens.Space8))
         }
     }
 }

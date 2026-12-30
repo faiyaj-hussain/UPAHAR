@@ -1,5 +1,7 @@
 package com.example.feature.contact
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,9 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.outlined.Block
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Handshake
-import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.MoreVert
@@ -38,24 +38,17 @@ import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,7 +60,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -78,7 +70,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
-import com.example.ui.components.UpaharListingImage
 import com.example.core.ContactIntentLauncher
 import com.example.domain.model.AuthorizedContact
 import com.example.domain.model.ContactExchangeRules
@@ -90,26 +81,38 @@ import com.example.domain.model.ReportTargetType
 import com.example.domain.model.RequestRules
 import com.example.feature.safety.ReportBottomSheet
 import com.example.ui.components.EmptyState
-import com.example.ui.components.LoadingState
 import com.example.ui.components.StatusChipTone
+import com.example.ui.components.UpaharBottomActionBar
 import com.example.ui.components.UpaharButtonPrimary
 import com.example.ui.components.UpaharButtonSecondary
+import com.example.ui.components.UpaharCard
+import com.example.ui.components.UpaharCompactButton
 import com.example.ui.components.UpaharConfirmDialog
+import com.example.ui.components.UpaharDetailSkeleton
+import com.example.ui.components.UpaharListingImage
+import com.example.ui.components.UpaharShimmerBox
 import com.example.ui.components.UpaharStatusChip
+import com.example.ui.components.UpaharTextButton
+import com.example.ui.components.UpaharTopBar
+import com.example.ui.components.rememberAnimationsEnabled
+import com.example.ui.components.upaharColorSpec
+import com.example.ui.components.upaharStateContentTransform
 import com.example.ui.theme.BrandGreen
-import com.example.ui.theme.InkMuted
+import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.CardShape
+import com.example.ui.theme.InkOnWarm
+import com.example.ui.theme.Outline
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.SoftGreen
-import com.example.ui.theme.SoftOrange
-import com.example.ui.theme.Success
 import com.example.ui.theme.SurfaceAlt
+import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
 import com.example.ui.theme.UpaharShapes
 import com.example.ui.theme.Warning
+import com.example.ui.theme.WarningContainerLight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContactExchangeScreen(
     onBack: () -> Unit,
@@ -242,24 +245,10 @@ fun ContactExchangeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.contact_exchange_title),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("contact_exchange_back_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
+            UpaharTopBar(
+                title = stringResource(R.string.contact_exchange_title),
+                onNavigateBack = onBack,
+                backTestTag = "contact_exchange_back_button",
                 actions = {
                     if (share != null && otherUid.isNotBlank()) {
                         Box {
@@ -276,6 +265,7 @@ fun ContactExchangeScreen(
                             DropdownMenu(
                                 expanded = showSafetyMenu,
                                 onDismissRequest = { showSafetyMenu = false },
+                                containerColor = SurfaceWhite,
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.safety_action_report_neighbor)) },
@@ -311,43 +301,24 @@ fun ContactExchangeScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
             )
         },
         bottomBar = {
             if (showStickyHandoffBar) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outline),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(
-                                horizontal = UpaharDimens.ScreenHorizontalPadding,
-                                vertical = UpaharDimens.Space12,
-                            ),
-                    ) {
-                        UpaharButtonPrimary(
-                            text = stringResource(R.string.gift_detail_confirm_handoff_button),
-                            onClick = { showHandoffDialog = true },
-                            isLoading = uiState.isSubmittingAction,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Handshake,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            },
-                            modifier = Modifier
-                                .widthIn(max = UpaharDimens.MaxContentWidth)
-                                .testTag("contact_confirm_handoff_button"),
-                        )
-                    }
+                UpaharBottomActionBar {
+                    UpaharButtonPrimary(
+                        text = stringResource(R.string.gift_detail_confirm_handoff_button),
+                        onClick = { showHandoffDialog = true },
+                        isLoading = uiState.isSubmittingAction,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Handshake,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        modifier = Modifier.testTag("contact_confirm_handoff_button"),
+                    )
                 }
             }
         },
@@ -358,23 +329,36 @@ fun ContactExchangeScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when {
-                uiState.isLoading -> {
-                    LoadingState(modifier = Modifier.fillMaxSize())
-                }
-                share == null -> {
-                    EmptyState(
-                        icon = Icons.Outlined.Lock,
-                        title = stringResource(R.string.contact_exchange_not_found_title),
-                        subtitle = uiState.errorMessage
-                            ?: stringResource(R.string.contact_exchange_not_found_body),
-                        actionLabel = stringResource(R.string.action_back),
-                        onActionClick = onBack,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                else -> {
-                    ContactExchangeContent(
+            val animationsEnabled = rememberAnimationsEnabled()
+            val viewKey = when {
+                uiState.isLoading -> "loading"
+                share == null -> "empty"
+                else -> "content"
+            }
+            AnimatedContent(
+                targetState = viewKey,
+                transitionSpec = { upaharStateContentTransform(animationsEnabled) },
+                label = "contactExchangeState",
+            ) { stateKey ->
+                when (stateKey) {
+                    "loading" -> {
+                        UpaharDetailSkeleton()
+                    }
+
+                    "empty" -> {
+                        EmptyState(
+                            icon = Icons.Outlined.Lock,
+                            title = stringResource(R.string.contact_exchange_not_found_title),
+                            subtitle = uiState.errorMessage
+                                ?: stringResource(R.string.contact_exchange_not_found_body),
+                            actionLabel = stringResource(R.string.action_back),
+                            onActionClick = onBack,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+
+                    else -> if (share != null) {
+                        ContactExchangeContent(
                         share = share,
                         item = uiState.item,
                         currentUid = uiState.currentUid,
@@ -385,6 +369,7 @@ fun ContactExchangeScreen(
                         isLoadingContact = uiState.isLoadingAuthorizedContact,
                         contactError = uiState.authorizedContactError,
                         isSubmitting = uiState.isSubmittingAction,
+                        hasStickyBottomBar = showStickyHandoffBar,
                         onOpenPrivateContactSettings = onOpenPrivateContactSettings,
                         onConfirmConsent = viewModel::onConfirmConsent,
                         onWithdrawConsent = { showWithdrawDialog = true },
@@ -443,8 +428,9 @@ fun ContactExchangeScreen(
                                 }
                             }
                         },
-                        onBack = onBack,
-                    )
+                            onBack = onBack,
+                        )
+                    }
                 }
             }
         }
@@ -462,6 +448,7 @@ private fun ContactExchangeContent(
     isLoadingContact: Boolean,
     contactError: String?,
     isSubmitting: Boolean,
+    hasStickyBottomBar: Boolean,
     onOpenPrivateContactSettings: () -> Unit,
     onConfirmConsent: () -> Unit,
     onWithdrawConsent: () -> Unit,
@@ -473,19 +460,21 @@ private fun ContactExchangeContent(
     onBack: () -> Unit,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space16),
+        verticalArrangement = Arrangement.spacedBy(UpaharDimens.SectionSpacing),
         modifier = Modifier
             .widthIn(max = UpaharDimens.MaxContentWidth)
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(
                 horizontal = UpaharDimens.ScreenHorizontalPadding,
-                vertical = UpaharDimens.Space12,
+                vertical = UpaharDimens.Space16,
             )
-            .navigationBarsPadding(),
+            .then(if (hasStickyBottomBar) Modifier else Modifier.navigationBarsPadding()),
     ) {
+        // 1. Gift Context & Status Banner
         GiftContextCard(share = share, item = item)
 
+        // 2. Missing Private Contact Callout (if needed)
         if (showMissingBanner) {
             MissingPrivateContactCard(onOpenPrivateContactSettings = onOpenPrivateContactSettings)
         }
@@ -493,6 +482,10 @@ private fun ContactExchangeContent(
         if (share.status.isTerminal) {
             TerminalShareCard(status = share.status, onBack = onBack)
         } else {
+            // 3. Three-step progress indicator (Selected -> Both consent -> Contact ready)
+            ContactExchangeProgressStepper(share = share)
+
+            // 4. Two-row Mutual Consent Card
             MutualConsentStatusCard(share = share, currentUid = currentUid)
 
             when (share.status) {
@@ -507,7 +500,9 @@ private fun ContactExchangeContent(
                         onWithdrawConsent = onWithdrawConsent,
                     )
                 }
+
                 ContactShareStatus.READY -> {
+                    // 4. Unlocked Contact Card
                     AuthorizedContactCard(
                         authorizedContact = authorizedContact,
                         isLoading = isLoadingContact,
@@ -518,14 +513,16 @@ private fun ContactExchangeContent(
                         onLaunchSms = onLaunchSms,
                         onCopyNumber = onCopyNumber,
                     )
+                    // 5. Safe Pickup Reminder Card
                     SafePickupReminderCard()
                 }
+
                 ContactShareStatus.CLOSED,
                 ContactShareStatus.REVOKED -> Unit
             }
         }
 
-        Spacer(modifier = Modifier.height(UpaharDimens.Space16))
+        Spacer(modifier = Modifier.height(UpaharDimens.Space8))
     }
 }
 
@@ -550,56 +547,73 @@ private fun GiftContextCard(
         RequestRules.formatReservationRemaining(it, nowMillis)
     }
 
-    Surface(
-        shape = UpaharShapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outline),
+    UpaharCard(
+        contentPadding = PaddingValues(UpaharDimens.Space16),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-            modifier = Modifier.padding(UpaharDimens.Space12),
-        ) {
-            UpaharListingImage(
-                model = photoUrl,
-                contentDescription = stringResource(R.string.gift_photo_cd, title),
-                placeholderIconSize = 28.dp,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(UpaharShapes.small),
-            )
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
-                modifier = Modifier.weight(1f),
+        Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                UpaharListingImage(
+                    model = photoUrl,
+                    contentDescription = stringResource(R.string.gift_photo_cd, title),
+                    placeholderIconSize = 28.dp,
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(UpaharShapes.medium),
                 )
-                if (areaLabel.isNotBlank()) {
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
+                    modifier = Modifier.weight(1f),
+                ) {
                     Text(
-                        text = areaLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
-                ) {
+                    if (areaLabel.isNotBlank()) {
+                        Text(
+                            text = areaLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     UpaharStatusChip(
                         label = stringResource(share.status.labelRes()),
                         tone = share.status.chipTone(),
                         icon = share.status.chipIcon(),
                     )
-                    if (countdown != null && !share.status.isTerminal) {
+                }
+            }
+
+            if (countdown != null && !share.status.isTerminal) {
+                Surface(
+                    shape = UpaharShapes.medium,
+                    color = WarningContainerLight,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
+                        modifier = Modifier.padding(
+                            horizontal = UpaharDimens.Space12,
+                            vertical = UpaharDimens.Space8,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Schedule,
+                            contentDescription = null,
+                            tint = Warning,
+                            modifier = Modifier.size(16.dp),
+                        )
                         Text(
                             text = countdown,
                             style = MaterialTheme.typography.labelMedium,
@@ -617,37 +631,44 @@ private fun MissingPrivateContactCard(
     onOpenPrivateContactSettings: () -> Unit,
 ) {
     Surface(
-        shape = UpaharShapes.medium,
-        color = SoftOrange,
-        border = BorderStroke(UpaharDimens.CardBorderWidth, Warning.copy(alpha = 0.35f)),
+        shape = CardShape,
+        color = WarningContainerLight,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("missing_private_contact_card"),
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-            modifier = Modifier.padding(UpaharDimens.Space16),
+            verticalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
+            modifier = Modifier.padding(UpaharDimens.CardPadding),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
+                horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.WarningAmber,
-                    contentDescription = null,
-                    tint = Warning,
-                    modifier = Modifier.size(20.dp),
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = SurfaceWhite,
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.WarningAmber,
+                            contentDescription = null,
+                            tint = Warning,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
                 Text(
                     text = stringResource(R.string.contact_exchange_missing_contact_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = InkOnWarm,
                 )
             }
             Text(
                 text = stringResource(R.string.contact_exchange_missing_contact_body),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = InkOnWarm.copy(alpha = 0.85f),
             )
             UpaharButtonPrimary(
                 text = stringResource(R.string.contact_exchange_add_contact_button),
@@ -666,38 +687,184 @@ private fun MissingPrivateContactCard(
 }
 
 @Composable
+private fun ContactExchangeProgressStepper(
+    share: ContactShare,
+) {
+    val animationsEnabled = rememberAnimationsEnabled()
+    val bothConsented = share.ownerConsent && share.requesterConsent
+    val contactReady = share.status == ContactShareStatus.READY
+
+    val step1Done = true
+    val step2Done = bothConsented || contactReady
+    val step3Done = contactReady
+
+    val connector1Color by animateColorAsState(
+        targetValue = if (step2Done) BrandGreen else Outline,
+        animationSpec = upaharColorSpec(animationsEnabled),
+        label = "stepConnector1",
+    )
+    val connector2Color by animateColorAsState(
+        targetValue = if (step3Done) BrandGreen else Outline,
+        animationSpec = upaharColorSpec(animationsEnabled),
+        label = "stepConnector2",
+    )
+
+    UpaharCard(
+        contentPadding = PaddingValues(UpaharDimens.CardPadding),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("contact_exchange_progress_stepper"),
+    ) {
+        Row(
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            ProgressStepItem(
+                number = "1",
+                label = stringResource(R.string.contact_exchange_step_selected),
+                isCompleted = step1Done,
+                isActive = !step2Done,
+                animationsEnabled = animationsEnabled,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                modifier = Modifier
+                    .padding(top = 15.dp)
+                    .weight(0.45f)
+                    .height(2.dp)
+                    .clip(PillShape)
+                    .background(connector1Color),
+            )
+            ProgressStepItem(
+                number = "2",
+                label = stringResource(R.string.contact_exchange_step_consent),
+                isCompleted = step2Done,
+                isActive = !step2Done,
+                animationsEnabled = animationsEnabled,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                modifier = Modifier
+                    .padding(top = 15.dp)
+                    .weight(0.45f)
+                    .height(2.dp)
+                    .clip(PillShape)
+                    .background(connector2Color),
+            )
+            ProgressStepItem(
+                number = "3",
+                label = stringResource(R.string.contact_exchange_step_ready),
+                isCompleted = step3Done,
+                isActive = step2Done && !step3Done,
+                animationsEnabled = animationsEnabled,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProgressStepItem(
+    number: String,
+    label: String,
+    isCompleted: Boolean,
+    isActive: Boolean,
+    animationsEnabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val badgeBg by animateColorAsState(
+        targetValue = when {
+            isCompleted -> BrandGreen
+            isActive -> SoftGreen
+            else -> SurfaceAlt
+        },
+        animationSpec = upaharColorSpec(animationsEnabled),
+        label = "stepBadgeBg",
+    )
+    val badgeFg by animateColorAsState(
+        targetValue = when {
+            isCompleted -> SurfaceWhite
+            isActive -> BrandGreenDark
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = upaharColorSpec(animationsEnabled),
+        label = "stepBadgeFg",
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
+        modifier = modifier,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = badgeBg,
+            modifier = Modifier.size(32.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (isCompleted) {
+                    Icon(
+                        imageVector = Icons.Outlined.CheckCircle,
+                        contentDescription = null,
+                        tint = badgeFg,
+                        modifier = Modifier.size(18.dp),
+                    )
+                } else {
+                    Text(
+                        text = number,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = badgeFg,
+                    )
+                }
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (isCompleted || isActive) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (isCompleted || isActive) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
 private fun MutualConsentStatusCard(
     share: ContactShare,
     currentUid: String,
 ) {
-    Surface(
-        shape = UpaharShapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outline),
+    UpaharCard(
+        contentPadding = PaddingValues(UpaharDimens.CardPadding),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("mutual_consent_status_card"),
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-            modifier = Modifier.padding(UpaharDimens.Space16),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space16)) {
             Text(
                 text = stringResource(R.string.contact_exchange_consent_header),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
 
             ParticipantConsentRow(
+                stepNumber = "1",
                 name = share.ownerName.ifBlank { stringResource(R.string.contact_exchange_owner_role) },
                 role = stringResource(R.string.contact_exchange_owner_role),
                 isCurrentUser = share.isOwner(currentUid),
                 hasConsented = share.ownerConsent,
             )
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
 
             ParticipantConsentRow(
+                stepNumber = "2",
                 name = share.requesterName.ifBlank { stringResource(R.string.contact_exchange_recipient_role) },
                 role = stringResource(R.string.contact_exchange_recipient_role),
                 isCurrentUser = share.isRequester(currentUid),
@@ -705,25 +872,28 @@ private fun MutualConsentStatusCard(
             )
 
             Surface(
-                shape = UpaharShapes.small,
+                shape = UpaharShapes.medium,
                 color = SurfaceAlt,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
                     verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
+                    horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
                     modifier = Modifier.padding(UpaharDimens.Space12),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(18.dp),
                     )
                     Text(
                         text = stringResource(R.string.contact_exchange_privacy_disclosure),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -733,6 +903,7 @@ private fun MutualConsentStatusCard(
 
 @Composable
 private fun ParticipantConsentRow(
+    stepNumber: String,
     name: String,
     role: String,
     isCurrentUser: Boolean,
@@ -740,17 +911,39 @@ private fun ParticipantConsentRow(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
         modifier = Modifier.fillMaxWidth(),
     ) {
+        Surface(
+            shape = CircleShape,
+            color = if (hasConsented) BrandGreen else SurfaceAlt,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (hasConsented) {
+                    Icon(
+                        imageVector = Icons.Outlined.CheckCircle,
+                        contentDescription = null,
+                        tint = SurfaceWhite,
+                        modifier = Modifier.size(20.dp),
+                    )
+                } else {
+                    Text(
+                        text = stepNumber,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.weight(1f),
         ) {
             Text(
                 text = if (isCurrentUser) "$name (You)" else name,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -761,7 +954,7 @@ private fun ParticipantConsentRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(modifier = Modifier.width(UpaharDimens.Space8))
+
         UpaharStatusChip(
             label = stringResource(
                 if (hasConsented) R.string.contact_exchange_consented_badge
@@ -786,44 +979,51 @@ private fun PendingConsentActionSection(
     val canWithdraw = ContactExchangeRules.canWithdrawConsent(share, currentUid)
     val otherName = share.otherParticipantName(currentUid)
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
+    UpaharCard(
+        contentPadding = PaddingValues(UpaharDimens.CardPadding),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(
-            text = if (canWithdraw) {
-                stringResource(R.string.contact_exchange_waiting_other, otherName)
-            } else {
-                stringResource(R.string.contact_exchange_waiting_self, otherName)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        if (canGiveConsent) {
-            UpaharButtonPrimary(
-                text = stringResource(R.string.contact_exchange_cta_confirm),
-                onClick = onConfirmConsent,
-                enabled = hasPrivateContact,
-                isLoading = isSubmitting,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.LockOpen,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = if (canWithdraw) {
+                    stringResource(R.string.contact_exchange_waiting_other, otherName)
+                } else {
+                    stringResource(R.string.contact_exchange_waiting_self, otherName)
                 },
-                modifier = Modifier.testTag("confirm_contact_share_button"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
 
-        if (canWithdraw) {
-            UpaharButtonSecondary(
-                text = stringResource(R.string.contact_exchange_cta_withdraw),
-                onClick = onWithdrawConsent,
-                isLoading = isSubmitting,
-                modifier = Modifier.testTag("withdraw_consent_button"),
-            )
+            if (canGiveConsent) {
+                UpaharButtonPrimary(
+                    text = stringResource(R.string.contact_exchange_cta_confirm),
+                    onClick = onConfirmConsent,
+                    enabled = hasPrivateContact,
+                    isLoading = isSubmitting,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.LockOpen,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    modifier = Modifier.testTag("confirm_contact_share_button"),
+                )
+            }
+
+            if (canWithdraw) {
+                UpaharTextButton(
+                    text = stringResource(R.string.contact_exchange_cta_withdraw),
+                    onClick = onWithdrawConsent,
+                    enabled = !isSubmitting,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("withdraw_consent_button"),
+                )
+            }
         }
     }
 }
@@ -839,28 +1039,32 @@ private fun AuthorizedContactCard(
     onLaunchSms: (AuthorizedContact) -> Unit,
     onCopyNumber: (AuthorizedContact) -> Unit,
 ) {
-    Surface(
-        shape = UpaharShapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.5.dp, BrandGreen),
+    UpaharCard(
+        contentPadding = PaddingValues(UpaharDimens.CardPadding),
+        border = BorderStroke(UpaharDimens.SelectionBorderWidth, BrandGreen),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("authorized_contact_card"),
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space16),
-            modifier = Modifier.padding(UpaharDimens.Space16),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space16)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
+                horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.LockOpen,
-                    contentDescription = null,
-                    tint = Success,
-                    modifier = Modifier.size(20.dp),
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = SoftGreen,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.LockOpen,
+                            contentDescription = null,
+                            tint = BrandGreen,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
                 Text(
                     text = stringResource(R.string.contact_exchange_ready_title),
                     style = MaterialTheme.typography.titleMedium,
@@ -870,25 +1074,26 @@ private fun AuthorizedContactCard(
 
             when {
                 isLoading -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-                        modifier = Modifier.padding(vertical = UpaharDimens.Space12),
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                            color = BrandGreen,
+                        UpaharShimmerBox(
+                            shape = UpaharShapes.medium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(84.dp),
                         )
                         Text(
                             text = stringResource(R.string.contact_exchange_loading_contact),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
+
                 authorizedContact == null -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing)) {
                         Text(
                             text = errorMessage ?: stringResource(R.string.contact_exchange_load_contact_error),
                             style = MaterialTheme.typography.bodyMedium,
@@ -901,6 +1106,7 @@ private fun AuthorizedContactCard(
                         )
                     }
                 }
+
                 else -> {
                     Surface(
                         shape = UpaharShapes.medium,
@@ -908,7 +1114,7 @@ private fun AuthorizedContactCard(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
+                            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                             modifier = Modifier.padding(UpaharDimens.Space16),
                         ) {
                             Row(
@@ -919,11 +1125,12 @@ private fun AuthorizedContactCard(
                                 Text(
                                     text = authorizedContact.participantName,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = BrandGreenDark,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
+                                Spacer(modifier = Modifier.width(UpaharDimens.Space8))
                                 UpaharStatusChip(
                                     label = stringResource(
                                         R.string.contact_exchange_preferred_method,
@@ -935,7 +1142,7 @@ private fun AuthorizedContactCard(
                             Text(
                                 text = ContactExchangeRules.formatDisplayPhone(authorizedContact.phoneE164),
                                 style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 color = BrandGreen,
                                 modifier = Modifier.testTag("authorized_phone_number"),
                             )
@@ -1005,68 +1212,56 @@ private fun ContactActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (highlighted) {
-        Button(
-            onClick = onClick,
-            shape = PillShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = BrandGreen,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-            contentPadding = PaddingValues(horizontal = UpaharDimens.Space12, vertical = UpaharDimens.Space12),
-            modifier = modifier.defaultMinSize(minHeight = UpaharDimens.MinTouchTarget),
-        ) {
+    UpaharCompactButton(
+        text = label,
+        onClick = onClick,
+        emphasized = highlighted,
+        leadingIcon = {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(UpaharDimens.Space8))
-            Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        }
-    } else {
-        OutlinedButton(
-            onClick = onClick,
-            shape = PillShape,
-            border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outlineVariant),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-            contentPadding = PaddingValues(horizontal = UpaharDimens.Space12, vertical = UpaharDimens.Space12),
-            modifier = modifier.defaultMinSize(minHeight = UpaharDimens.MinTouchTarget),
-        ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(UpaharDimens.Space8))
-            Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        }
-    }
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun SafePickupReminderCard() {
     Surface(
-        shape = UpaharShapes.medium,
-        color = SurfaceAlt,
+        shape = CardShape,
+        color = SoftGreen,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-            modifier = Modifier.padding(UpaharDimens.Space16),
+            horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
+            modifier = Modifier.padding(UpaharDimens.CardPadding),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Shield,
-                contentDescription = null,
-                tint = BrandGreen,
-                modifier = Modifier.size(20.dp),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4)) {
+            Surface(
+                shape = CircleShape,
+                color = SurfaceWhite,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.Shield,
+                        contentDescription = null,
+                        tint = BrandGreen,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(
                     text = stringResource(R.string.contact_exchange_safe_pickup_title),
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = BrandGreenDark,
                 )
                 Text(
                     text = stringResource(R.string.contact_exchange_safe_pickup_body),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = BrandGreenDark,
                 )
             }
         }
@@ -1078,26 +1273,41 @@ private fun TerminalShareCard(
     status: ContactShareStatus,
     onBack: () -> Unit,
 ) {
-    Surface(
-        shape = UpaharShapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(UpaharDimens.CardBorderWidth, MaterialTheme.colorScheme.outline),
+    UpaharCard(
+        contentPadding = PaddingValues(UpaharDimens.CardPadding),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("contact_share_terminal_card"),
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-            modifier = Modifier.padding(UpaharDimens.Space16),
-        ) {
-            Text(
-                text = stringResource(
-                    if (status == ContactShareStatus.REVOKED) R.string.contact_exchange_revoked_title
-                    else R.string.contact_exchange_closed_title
-                ),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = SurfaceAlt,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(
+                        if (status == ContactShareStatus.REVOKED) R.string.contact_exchange_revoked_title
+                        else R.string.contact_exchange_closed_title
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             Text(
                 text = stringResource(
                     if (status == ContactShareStatus.REVOKED) R.string.contact_exchange_revoked_body
