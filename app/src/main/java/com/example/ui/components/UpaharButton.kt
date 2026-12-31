@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.BrutalBorder
@@ -106,7 +107,8 @@ fun UpaharButtonPrimary(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -193,7 +195,8 @@ fun UpaharButtonSecondary(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -238,7 +241,8 @@ fun UpaharTextButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -307,7 +311,8 @@ fun UpaharCompactButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

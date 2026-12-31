@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,7 +46,8 @@ import com.example.domain.model.DiscoveredGiftItem
 import com.example.domain.model.ItemCondition
 import com.example.domain.model.ItemStatus
 import com.example.domain.model.RequestStatus
-import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.BrutalBorder
+import com.example.ui.theme.Ink
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.ReservedPhotoDim
 import com.example.ui.theme.SurfaceWhite
@@ -111,8 +114,8 @@ fun RequestStatus.chipIcon(): ImageVector = when (this) {
 
 /**
  * Unified discovery gift card:
- * - White 20dp elevated card with no 1dp outline
- * - Square (1:1) photo with Coil crossfade and distance/area pill overlay
+ * - Clickable soft neo-brutalist 12dp white card with 2dp ink border and 4dp hard shadow
+ * - Square (1:1) photo with 2dp bottom ink divider, status badge, and 2dp-bordered distance/area pill
  * - Title (max 2 lines, SemiBold) and condition below
  */
 @Composable
@@ -178,9 +181,11 @@ fun UpaharGiftCard(
             if (distancePillLabel.isNotBlank()) {
                 Surface(
                     shape = PillShape,
-                    color = SurfaceWhite.copy(alpha = 0.94f),
-                    contentColor = BrandGreenDark,
-                    shadowElevation = 2.dp,
+                    color = SurfaceWhite,
+                    contentColor = Ink,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(UpaharDimens.Space8)
@@ -193,14 +198,14 @@ fun UpaharGiftCard(
                         Icon(
                             imageVector = Icons.Outlined.LocationOn,
                             contentDescription = null,
-                            tint = BrandGreenDark,
+                            tint = Ink,
                             modifier = Modifier.size(13.dp),
                         )
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = distancePillLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = BrandGreenDark,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -208,6 +213,11 @@ fun UpaharGiftCard(
                 }
             }
         }
+
+        HorizontalDivider(
+            thickness = UpaharDimens.BrutalBorderWidth,
+            color = BrutalBorder,
+        )
 
         Column(
             verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),

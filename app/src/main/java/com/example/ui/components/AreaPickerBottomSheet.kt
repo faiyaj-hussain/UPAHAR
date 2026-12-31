@@ -12,10 +12,12 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -34,11 +36,9 @@ import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,11 +68,14 @@ import com.example.data.location.LocationFailureReason
 import com.example.data.preferences.AreaCatalog
 import com.example.data.preferences.AreaPreset
 import com.example.ui.theme.BrandGreenDark
-import com.example.ui.theme.PillShape
+import com.example.ui.theme.BrutalBorder
+import com.example.ui.theme.CardShape
+import com.example.ui.theme.Ink
+import com.example.ui.theme.InkOnWarm
 import com.example.ui.theme.SoftGreen
-import com.example.ui.theme.SurfaceAlt
+import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
-import com.example.ui.theme.UpaharShapes
+import com.example.ui.theme.WarmYellow
 
 internal fun resolvePermissionDenialReason(canAskAgain: Boolean): LocationFailureReason {
     return if (canAskAgain) {
@@ -282,17 +285,16 @@ fun AreaPickerBottomSheet(
                 )
             }
 
-            // Privacy disclosure preserved clearly
-            Surface(
-                shape = UpaharShapes.medium,
-                color = SoftGreen,
+            // Privacy disclosure preserved clearly (non-clickable: 2dp border, zero shadow)
+            UpaharCard(
+                containerColor = SoftGreen,
+                contentPadding = PaddingValues(UpaharDimens.Space12),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
                     verticalAlignment = Alignment.Top,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(UpaharDimens.Space12),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Lock,
@@ -350,6 +352,7 @@ fun AreaPickerBottomSheet(
                 AreaCatalog.presets.forEach { preset ->
                     val isSelected = selectedPreset?.label == preset.label ||
                         currentAreaLabel.equals(preset.label, ignoreCase = true)
+                    val presetInteractionSource = remember { MutableInteractionSource() }
                     Surface(
                         onClick = {
                             selectedPreset = preset
@@ -357,18 +360,20 @@ fun AreaPickerBottomSheet(
                             localPermissionFailureName = null
                             onSelectPreset(preset)
                         },
-                        shape = UpaharShapes.medium,
-                        color = if (isSelected) SoftGreen else SurfaceAlt,
-                        border = if (isSelected) {
-                            BorderStroke(
-                                width = UpaharDimens.SelectionBorderWidth,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        } else {
-                            null
-                        },
+                        interactionSource = presetInteractionSource,
+                        shape = CardShape,
+                        color = if (isSelected) WarmYellow else SurfaceWhite,
+                        contentColor = if (isSelected) InkOnWarm else Ink,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 0.dp,
+                        border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .upaharBrutalShadow(
+                                shape = CardShape,
+                                shadowOffset = UpaharDimens.BrutalShadowOffsetSmall,
+                                interactionSource = presetInteractionSource,
+                            )
                             .defaultMinSize(minHeight = 56.dp)
                             .testTag("area_preset_${preset.label.lowercase().replace(' ', '_')}"),
                     ) {
@@ -385,30 +390,22 @@ fun AreaPickerBottomSheet(
                             Icon(
                                 imageVector = Icons.Outlined.Place,
                                 contentDescription = null,
-                                tint = if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
+                                tint = if (isSelected) InkOnWarm else Ink,
                                 modifier = Modifier.size(20.dp),
                             )
                             Text(
                                 text = preset.label,
                                 style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 ),
-                                color = if (isSelected) {
-                                    BrandGreenDark
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
+                                color = if (isSelected) InkOnWarm else Ink,
                                 modifier = Modifier.weight(1f),
                             )
                             if (isSelected) {
                                 Icon(
                                     imageVector = Icons.Filled.CheckCircle,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = InkOnWarm,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -483,18 +480,17 @@ private fun LocationFailureBanner(
         Icons.Outlined.ErrorOutline
     }
 
-    Surface(
-        shape = UpaharShapes.medium,
-        color = MaterialTheme.colorScheme.errorContainer,
+    UpaharCard(
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+        border = BorderStroke(UpaharDimens.BrutalBorderWidth, MaterialTheme.colorScheme.error),
+        contentPadding = PaddingValues(UpaharDimens.Space12),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("area_picker_error_card"),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(UpaharDimens.Space12),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
@@ -516,22 +512,11 @@ private fun LocationFailureBanner(
                     modifier = Modifier.weight(1f),
                 )
             }
-            OutlinedButton(
+            UpaharCompactButton(
+                text = stringResource(actionLabelRes),
                 onClick = onActionClick,
-                shape = PillShape,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.45f)),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
-                modifier = Modifier
-                    .defaultMinSize(minHeight = 48.dp)
-                    .testTag(actionTestTag),
-            ) {
-                Text(
-                    text = stringResource(actionLabelRes),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
+                modifier = Modifier.testTag(actionTestTag),
+            )
         }
     }
 }

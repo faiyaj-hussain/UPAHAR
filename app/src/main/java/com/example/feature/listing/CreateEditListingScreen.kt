@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -79,15 +80,20 @@ import com.example.ui.components.UpaharTextButton
 import com.example.ui.components.UpaharTextField
 import com.example.ui.components.UpaharTopBar
 import com.example.ui.components.labelRes
+import androidx.compose.foundation.border
+import com.example.ui.components.UpaharIconTile
 import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.CardShape
+import com.example.ui.theme.Ink
+import com.example.ui.theme.InkOnWarm
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.ScrimDark
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceAlt
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
-import com.example.ui.theme.UpaharShapes
+import com.example.ui.theme.WarmYellow
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -317,7 +323,7 @@ fun CreateEditListingScreen(
                 UpaharCard(
                     contentPadding = PaddingValues(UpaharDimens.CardPadding),
                     border = if (uiState.photosError) {
-                        BorderStroke(UpaharDimens.SelectionBorderWidth, MaterialTheme.colorScheme.error)
+                        BorderStroke(UpaharDimens.BrutalBorderWidth, MaterialTheme.colorScheme.error)
                     } else {
                         null
                     },
@@ -361,54 +367,44 @@ fun CreateEditListingScreen(
                         )
 
                         if (uiState.photos.isEmpty()) {
-                            // Large inviting dropzone when no photos have been selected yet
+                            // Large inviting inset dropzone inside the bordered Photos card (no nested card border)
                             Surface(
                                 onClick = openPhotoSourceSheet,
                                 enabled = !uiState.isSubmitting,
-                                shape = UpaharShapes.medium,
+                                shape = CardShape,
                                 color = if (uiState.photosError) {
                                     MaterialTheme.colorScheme.errorContainer
                                 } else {
                                     SoftGreen
                                 },
-                                border = BorderStroke(
-                                    width = UpaharDimens.SelectionBorderWidth,
-                                    color = if (uiState.photosError) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                                    },
-                                ),
+                                tonalElevation = 0.dp,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(172.dp)
+                                    .defaultMinSize(minHeight = 156.dp)
                                     .testTag("listing_add_photo_button"),
                             ) {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(UpaharDimens.Space20),
+                                        .fillMaxWidth()
+                                        .padding(
+                                            horizontal = UpaharDimens.Space20,
+                                            vertical = UpaharDimens.Space16,
+                                        ),
                                 ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = SurfaceWhite,
-                                        modifier = Modifier.size(56.dp),
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.AddAPhoto,
-                                                contentDescription = null,
-                                                tint = if (uiState.photosError) {
-                                                    MaterialTheme.colorScheme.error
-                                                } else {
-                                                    MaterialTheme.colorScheme.primary
-                                                },
-                                                modifier = Modifier.size(26.dp),
-                                            )
-                                        }
-                                    }
+                                    UpaharIconTile(
+                                        icon = Icons.Outlined.AddAPhoto,
+                                        containerColor = SurfaceWhite,
+                                        iconTint = if (uiState.photosError) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        },
+                                        tileSize = 56.dp,
+                                        iconSize = 26.dp,
+                                    )
                                     Spacer(modifier = Modifier.height(UpaharDimens.Space12))
                                     Text(
                                         text = stringResource(R.string.listing_add_photo),
@@ -430,6 +426,7 @@ fun CreateEditListingScreen(
                             }
                         } else {
                             LazyRow(
+                                contentPadding = PaddingValues(vertical = UpaharDimens.Space2),
                                 horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -459,12 +456,10 @@ fun CreateEditListingScreen(
                                         Surface(
                                             onClick = openPhotoSourceSheet,
                                             enabled = !uiState.isSubmitting,
-                                            shape = UpaharShapes.medium,
+                                            shape = CardShape,
                                             color = SoftGreen,
-                                            border = BorderStroke(
-                                                width = UpaharDimens.SelectionBorderWidth,
-                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                                            ),
+                                            tonalElevation = 0.dp,
+                                            shadowElevation = 0.dp,
                                             modifier = Modifier
                                                 .size(132.dp)
                                                 .testTag("listing_add_photo_button"),
@@ -476,26 +471,21 @@ fun CreateEditListingScreen(
                                                     .fillMaxSize()
                                                     .padding(UpaharDimens.Space12),
                                             ) {
-                                                Surface(
-                                                    shape = CircleShape,
-                                                    color = SurfaceWhite,
-                                                    modifier = Modifier.size(44.dp),
-                                                ) {
-                                                    Box(contentAlignment = Alignment.Center) {
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.AddAPhoto,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.primary,
-                                                            modifier = Modifier.size(22.dp),
-                                                        )
-                                                    }
-                                                }
+                                                UpaharIconTile(
+                                                    icon = Icons.Outlined.AddAPhoto,
+                                                    containerColor = SurfaceWhite,
+                                                    iconTint = MaterialTheme.colorScheme.primary,
+                                                    tileSize = 44.dp,
+                                                    iconSize = 22.dp,
+                                                )
                                                 Spacer(modifier = Modifier.height(UpaharDimens.Space8))
                                                 Text(
                                                     text = stringResource(R.string.listing_add_photo),
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = BrandGreenDark,
                                                     textAlign = TextAlign.Center,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
                                         }
@@ -582,7 +572,7 @@ fun CreateEditListingScreen(
                             )
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
-                                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
+                                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                             ) {
                                 categories.forEach { cat ->
                                     UpaharSelectableChip(
@@ -605,7 +595,7 @@ fun CreateEditListingScreen(
                             )
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
-                                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
+                                verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
                             ) {
                                 ItemCondition.entries.forEach { cond ->
                                     UpaharSelectableChip(
@@ -629,7 +619,7 @@ fun CreateEditListingScreen(
                         enabled = !uiState.isSubmitting,
                         contentPadding = PaddingValues(UpaharDimens.CardPadding),
                         border = if (uiState.areaError) {
-                            BorderStroke(UpaharDimens.SelectionBorderWidth, MaterialTheme.colorScheme.error)
+                            BorderStroke(UpaharDimens.BrutalBorderWidth, MaterialTheme.colorScheme.error)
                         } else {
                             null
                         },
@@ -695,16 +685,15 @@ fun CreateEditListingScreen(
                     }
                 }
 
-                // 5. 100% Free Gifting Reminder Banner
-                Surface(
-                    shape = CardShape,
-                    color = SoftGreen,
+                // 5. 100% Free Gifting Reminder Banner (non-clickable: 2dp border, zero shadow)
+                UpaharCard(
+                    containerColor = SoftGreen,
+                    contentPadding = PaddingValues(UpaharDimens.CardPadding),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(UpaharDimens.CardPadding),
                     ) {
                         Surface(
                             shape = CircleShape,
@@ -741,15 +730,15 @@ fun CreateEditListingScreen(
                     null -> uiState.submissionError?.let { stringResource(it.toStringRes()) }
                 }
                 if (errorMessage != null) {
-                    Surface(
-                        shape = UpaharShapes.medium,
-                        color = MaterialTheme.colorScheme.errorContainer,
+                    UpaharCard(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        border = BorderStroke(UpaharDimens.BrutalBorderWidth, MaterialTheme.colorScheme.error),
+                        contentPadding = PaddingValues(UpaharDimens.Space16),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                             verticalAlignment = Alignment.Top,
-                            modifier = Modifier.padding(UpaharDimens.Space16),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ErrorOutline,
@@ -828,8 +817,9 @@ private fun ListingPhotoTile(
     Box(
         modifier = Modifier
             .size(132.dp)
-            .clip(UpaharShapes.medium)
-            .background(SurfaceAlt),
+            .clip(CardShape)
+            .background(SurfaceAlt)
+            .border(UpaharDimens.BrutalBorderWidth, BrutalBorder, CardShape),
     ) {
         UpaharListingImage(
             model = model,
@@ -838,11 +828,15 @@ private fun ListingPhotoTile(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Cover photo pill on the first image
+        // Cover photo highlight pill on the first image
         if (isCover) {
             Surface(
                 shape = PillShape,
-                color = SurfaceWhite.copy(alpha = 0.92f),
+                color = WarmYellow,
+                contentColor = InkOnWarm,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(UpaharDimens.Space8),
@@ -850,7 +844,7 @@ private fun ListingPhotoTile(
                 Text(
                     text = stringResource(R.string.listing_photo_cover_badge),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = InkOnWarm,
                     modifier = Modifier.padding(
                         horizontal = UpaharDimens.Space8,
                         vertical = 3.dp,
@@ -941,15 +935,17 @@ private fun ListingPhotoTile(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = SurfaceWhite.copy(alpha = 0.94f),
-                    shadowElevation = 2.dp,
+                    color = SurfaceWhite,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                     modifier = Modifier.size(28.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             contentDescription = stringResource(R.string.listing_remove_photo_cd),
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = Ink,
                             modifier = Modifier.size(16.dp),
                         )
                     }

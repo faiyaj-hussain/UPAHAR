@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,10 +57,12 @@ import com.example.ui.components.UpaharTextField
 import com.example.ui.components.UpaharTopBar
 import com.example.ui.theme.CardShape
 import com.example.ui.theme.ErrorContainerLight
+import com.example.ui.theme.InkOnWarm
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceAlt
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
+import com.example.ui.theme.WarmYellow
 
 @Composable
 fun PrivateContactSettingsScreen(
@@ -142,18 +145,17 @@ fun PrivateContactSettingsScreen(
                     ),
             ) {
                 // Explicit privacy disclosure before saving (PRD F2.5)
-                Surface(
-                    shape = CardShape,
-                    color = SoftGreen,
+                UpaharCard(
+                    containerColor = SoftGreen,
+                    contentPadding = PaddingValues(UpaharDimens.Space16),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier.padding(UpaharDimens.Space16),
-                    ) {
+                    Row(verticalAlignment = Alignment.Top) {
                         Surface(
                             shape = CircleShape,
                             color = SurfaceWhite,
+                            tonalElevation = 0.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.size(36.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -184,16 +186,19 @@ fun PrivateContactSettingsScreen(
 
                 if (formState.submissionError != null) {
                     val errorMsg = stringResource(formState.submissionError.toStringRes())
-                    Surface(
-                        shape = CardShape,
-                        color = ErrorContainerLight,
+                    UpaharCard(
+                        containerColor = ErrorContainerLight,
+                        border = BorderStroke(
+                            UpaharDimens.BrutalBorderWidth,
+                            MaterialTheme.colorScheme.error,
+                        ),
+                        contentPadding = PaddingValues(UpaharDimens.Space16),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
                             text = errorMsg,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(UpaharDimens.Space16),
                         )
                     }
                 }
@@ -238,16 +243,10 @@ fun PrivateContactSettingsScreen(
                             }
                             val isSelected = selectedMethod == method
                             Surface(
-                                shape = MaterialTheme.shapes.medium,
-                                color = if (isSelected) SoftGreen else SurfaceAlt,
-                                border = if (isSelected) {
-                                    BorderStroke(
-                                        width = UpaharDimens.SelectionBorderWidth,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                } else {
-                                    null
-                                },
+                                shape = CardShape,
+                                color = if (isSelected) WarmYellow else SurfaceAlt,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 52.dp)
@@ -267,12 +266,20 @@ fun PrivateContactSettingsScreen(
                                         selected = isSelected,
                                         onClick = null,
                                         enabled = !formState.isSubmitting,
+                                        colors = RadioButtonDefaults.colors(
+                                            selectedColor = InkOnWarm,
+                                            unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        ),
                                     )
                                     Spacer(modifier = Modifier.width(UpaharDimens.Space8))
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = if (isSelected) {
+                                            InkOnWarm
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
                                     )
                                 }
                             }

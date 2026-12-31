@@ -1,6 +1,7 @@
 package com.example.feature.safety
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,17 +21,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,10 +52,16 @@ import com.example.ui.components.UpaharButtonPrimary
 import com.example.ui.components.UpaharSheet
 import com.example.ui.components.UpaharSheetHeader
 import com.example.ui.components.UpaharTextField
+import com.example.ui.components.upaharBrutalShadow
+import com.example.ui.theme.BrutalBorder
+import com.example.ui.theme.CardShape
+import com.example.ui.theme.DisabledBorder
+import com.example.ui.theme.DisabledSurface
+import com.example.ui.theme.Ink
 import com.example.ui.theme.InkOnWarm
-import com.example.ui.theme.SoftGreen
-import com.example.ui.theme.SurfaceAlt
+import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
+import com.example.ui.theme.WarmYellow
 import com.example.ui.theme.WarningContainerLight
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -132,23 +142,35 @@ fun ReportBottomSheet(
             ) {
                 ReportReason.entries.forEach { reason ->
                     val isSelected = selectedReason == reason
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val rowEnabled = !isSubmitting
                     Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = if (isSelected) SoftGreen else SurfaceAlt,
-                        border = if (isSelected) {
-                            BorderStroke(
-                                UpaharDimens.SelectionBorderWidth,
-                                MaterialTheme.colorScheme.primary,
-                            )
-                        } else {
-                            null
+                        shape = CardShape,
+                        color = when {
+                            !rowEnabled -> DisabledSurface
+                            isSelected -> WarmYellow
+                            else -> SurfaceWhite
                         },
+                        tonalElevation = 0.dp,
+                        shadowElevation = 0.dp,
+                        border = BorderStroke(
+                            UpaharDimens.BrutalBorderWidth,
+                            if (rowEnabled) BrutalBorder else DisabledBorder,
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .upaharBrutalShadow(
+                                shape = CardShape,
+                                shadowOffset = UpaharDimens.BrutalShadowOffsetSmall,
+                                enabled = rowEnabled,
+                                interactionSource = interactionSource,
+                            )
                             .defaultMinSize(minHeight = 52.dp)
                             .selectable(
                                 selected = isSelected,
-                                enabled = !isSubmitting,
+                                enabled = rowEnabled,
+                                interactionSource = interactionSource,
+                                indication = null,
                                 role = Role.RadioButton,
                                 onClick = { selectedReason = reason },
                             )
@@ -164,13 +186,21 @@ fun ReportBottomSheet(
                             RadioButton(
                                 selected = isSelected,
                                 onClick = null,
-                                enabled = !isSubmitting,
+                                enabled = rowEnabled,
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = InkOnWarm,
+                                    unselectedColor = Ink,
+                                ),
                             )
                             Spacer(modifier = Modifier.width(UpaharDimens.Space12))
                             Text(
                                 text = reason.displayLabel(),
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = if (isSelected) {
+                                    InkOnWarm
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -200,10 +230,29 @@ fun ReportBottomSheet(
                 } else {
                     stringResource(R.string.report_sheet_also_block_generic)
                 }
+                val blockInteractionSource = remember { MutableInteractionSource() }
+                val blockEnabled = !isSubmitting
                 Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = WarningContainerLight,
-                    modifier = Modifier.fillMaxWidth(),
+                    shape = CardShape,
+                    color = when {
+                        !blockEnabled -> DisabledSurface
+                        alsoBlock -> WarmYellow
+                        else -> WarningContainerLight
+                    },
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(
+                        UpaharDimens.BrutalBorderWidth,
+                        if (blockEnabled) BrutalBorder else DisabledBorder,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .upaharBrutalShadow(
+                            shape = CardShape,
+                            shadowOffset = UpaharDimens.BrutalShadowOffsetSmall,
+                            enabled = blockEnabled,
+                            interactionSource = blockInteractionSource,
+                        ),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -212,7 +261,9 @@ fun ReportBottomSheet(
                             .defaultMinSize(minHeight = 52.dp)
                             .toggleable(
                                 value = alsoBlock,
-                                enabled = !isSubmitting,
+                                enabled = blockEnabled,
+                                interactionSource = blockInteractionSource,
+                                indication = null,
                                 role = Role.Checkbox,
                                 onValueChange = { alsoBlock = it },
                             )
@@ -222,7 +273,12 @@ fun ReportBottomSheet(
                         Checkbox(
                             checked = alsoBlock,
                             onCheckedChange = null,
-                            enabled = !isSubmitting,
+                            enabled = blockEnabled,
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = InkOnWarm,
+                                checkmarkColor = SurfaceWhite,
+                                uncheckedColor = InkOnWarm,
+                            ),
                         )
                         Spacer(modifier = Modifier.width(UpaharDimens.Space8))
                         Text(

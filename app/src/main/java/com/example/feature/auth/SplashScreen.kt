@@ -1,5 +1,6 @@
 package com.example.feature.auth
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -30,9 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.UpaharStatusBarAppearance
 import com.example.ui.theme.BrandGreen
-import com.example.ui.theme.BrandGreenDark
-import com.example.ui.theme.CardShadow
-import com.example.ui.theme.CardShadowAmbient
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
 
@@ -46,11 +43,7 @@ fun SplashScreen(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(BrandGreen, BrandGreenDark),
-                ),
-            )
+            .background(BrandGreen)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(UpaharDimens.Space32),
@@ -62,15 +55,10 @@ fun SplashScreen(
             Surface(
                 shape = CircleShape,
                 color = SurfaceWhite,
-                tonalElevation = UpaharDimens.CardTonalElevation,
-                modifier = Modifier
-                    .size(184.dp)
-                    .shadow(
-                        elevation = 12.dp,
-                        shape = CircleShape,
-                        ambientColor = CardShadowAmbient,
-                        spotColor = CardShadow,
-                    ),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
+                modifier = Modifier.size(184.dp),
             ) {
                 Box(
                     contentAlignment = Alignment.Center,

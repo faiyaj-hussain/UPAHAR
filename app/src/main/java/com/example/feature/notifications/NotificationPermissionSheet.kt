@@ -1,21 +1,16 @@
 package com.example.feature.notifications
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -27,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.UpaharButtonPrimary
+import com.example.ui.components.UpaharIconTile
 import com.example.ui.components.UpaharSheet
 import com.example.ui.components.UpaharTextButton
 import com.example.ui.theme.BrandGreen
@@ -59,28 +55,13 @@ fun NotificationPermissionSheet(
                 .padding(bottom = UpaharDimens.Space20)
                 .testTag("notification_permission_sheet"),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = SoftGreen.copy(alpha = 0.55f),
-                modifier = Modifier.size(72.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Surface(
-                        shape = CircleShape,
-                        color = SoftGreen,
-                        modifier = Modifier.size(52.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.NotificationsActive,
-                                contentDescription = null,
-                                tint = BrandGreen,
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
-                    }
-                }
-            }
+            UpaharIconTile(
+                icon = Icons.Outlined.NotificationsActive,
+                containerColor = SoftGreen,
+                iconTint = BrandGreen,
+                tileSize = 64.dp,
+                iconSize = 28.dp,
+            )
 
             Text(
                 text = stringResource(R.string.notifications_prompt_title),

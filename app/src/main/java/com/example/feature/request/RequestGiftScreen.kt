@@ -1,5 +1,7 @@
 package com.example.feature.request
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,13 +52,13 @@ import com.example.ui.components.UpaharListingImage
 import com.example.ui.components.UpaharTextField
 import com.example.ui.components.UpaharTopBar
 import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.CardShape
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceAlt
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
-import com.example.ui.theme.UpaharShapes
 
 @Composable
 fun RequestGiftScreen(
@@ -161,7 +163,8 @@ fun RequestGiftScreen(
                                     placeholderIconSize = 24.dp,
                                     modifier = Modifier
                                         .size(72.dp)
-                                        .clip(UpaharShapes.medium),
+                                        .clip(CardShape)
+                                        .border(UpaharDimens.BrutalBorderWidth, BrutalBorder, CardShape),
                                 )
                                 Column(
                                     verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
@@ -191,15 +194,14 @@ fun RequestGiftScreen(
 
                         // 2. Request Note Form or Availability Notice
                         if (loadState.existingRequest != null) {
-                            Surface(
-                                shape = CardShape,
-                                color = SoftGreen,
+                            UpaharCard(
+                                containerColor = SoftGreen,
+                                contentPadding = PaddingValues(UpaharDimens.CardPadding),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(UpaharDimens.CardPadding),
                                 ) {
                                     Surface(
                                         shape = CircleShape,
@@ -224,16 +226,15 @@ fun RequestGiftScreen(
                                 }
                             }
                         } else if (item.status != ItemStatus.AVAILABLE) {
-                            Surface(
-                                shape = CardShape,
-                                color = SurfaceAlt,
+                            UpaharCard(
+                                containerColor = SurfaceAlt,
+                                contentPadding = PaddingValues(UpaharDimens.CardPadding),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
                                     text = stringResource(R.string.request_gift_unavailable),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(UpaharDimens.CardPadding),
                                 )
                             }
                         } else {
@@ -302,16 +303,15 @@ fun RequestGiftScreen(
                                 }
                             }
 
-                            // 3. Short Explanation of Selection
-                            Surface(
-                                shape = CardShape,
-                                color = SoftGreen,
+                            // 3. Short Explanation of Selection (non-clickable: 2dp border, zero shadow)
+                            UpaharCard(
+                                containerColor = SoftGreen,
+                                contentPadding = PaddingValues(UpaharDimens.CardPadding),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                                     verticalAlignment = Alignment.Top,
-                                    modifier = Modifier.padding(UpaharDimens.CardPadding),
                                 ) {
                                     Surface(
                                         shape = CircleShape,
@@ -347,15 +347,15 @@ fun RequestGiftScreen(
                         }
 
                         if (formState.submissionError != null) {
-                            Surface(
-                                shape = UpaharShapes.medium,
-                                color = MaterialTheme.colorScheme.errorContainer,
+                            UpaharCard(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                border = BorderStroke(UpaharDimens.BrutalBorderWidth, MaterialTheme.colorScheme.error),
+                                contentPadding = PaddingValues(UpaharDimens.Space16),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                                     verticalAlignment = Alignment.Top,
-                                    modifier = Modifier.padding(UpaharDimens.Space16),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.ErrorOutline,

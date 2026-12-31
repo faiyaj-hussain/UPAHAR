@@ -1,5 +1,7 @@
 package com.example.feature.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -52,10 +54,12 @@ import com.example.ui.components.UpaharTextButton
 import com.example.ui.components.UpaharTextField
 import com.example.ui.components.UpaharTopBar
 import com.example.ui.components.labelRes
-import com.example.ui.theme.BrandGreenDark
+import com.example.ui.components.upaharBrutalShadow
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.ChipShape
-import com.example.ui.theme.SoftGreen
+import com.example.ui.theme.InkOnWarm
 import com.example.ui.theme.UpaharDimens
+import com.example.ui.theme.WarmYellow
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -305,12 +309,23 @@ private fun RemovableFilterPill(
     label: String,
     onClear: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClear,
+        interactionSource = interactionSource,
         shape = ChipShape,
-        color = SoftGreen,
-        contentColor = BrandGreenDark,
-        modifier = Modifier.minimumInteractiveComponentSize(),
+        color = WarmYellow,
+        contentColor = InkOnWarm,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
+        modifier = Modifier
+            .upaharBrutalShadow(
+                shape = ChipShape,
+                shadowOffset = UpaharDimens.BrutalShadowOffsetSmall,
+                interactionSource = interactionSource,
+            )
+            .minimumInteractiveComponentSize(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -320,14 +335,14 @@ private fun RemovableFilterPill(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = BrandGreenDark,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = InkOnWarm,
             )
             Spacer(modifier = Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.Outlined.Close,
                 contentDescription = stringResource(R.string.action_clear),
-                tint = BrandGreenDark,
+                tint = InkOnWarm,
                 modifier = Modifier.size(16.dp),
             )
         }

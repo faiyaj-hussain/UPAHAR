@@ -64,7 +64,8 @@ import com.example.ui.components.UpaharButtonSecondary
 import com.example.ui.components.UpaharCard
 import com.example.ui.components.UpaharTopBar
 import com.example.ui.theme.BrandGreen
-import com.example.ui.theme.CardShape
+import com.example.ui.theme.BrutalBorder
+import com.example.ui.theme.Ink
 import com.example.ui.theme.InkOnWarm
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.Success
@@ -168,16 +169,16 @@ fun NotificationSettingsScreen(
                         InkOnWarm
                     }
 
-                    Surface(
-                        shape = CardShape,
-                        color = bannerBackground,
+                    UpaharCard(
+                        containerColor = bannerBackground,
+                        contentPadding = PaddingValues(UpaharDimens.CardPaddingLarge),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("notification_system_status_card"),
                     ) {
                         Column(
                             verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-                            modifier = Modifier.padding(UpaharDimens.CardPaddingLarge),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -186,6 +187,8 @@ fun NotificationSettingsScreen(
                                 Surface(
                                     shape = CircleShape,
                                     color = SurfaceWhite,
+                                    tonalElevation = 0.dp,
+                                    shadowElevation = 0.dp,
                                     modifier = Modifier.size(36.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -252,7 +255,8 @@ fun NotificationSettingsScreen(
                             switchTestTag = "toggle_new_gift_requests",
                         )
                         HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                            thickness = 1.5.dp,
+                            color = BrutalBorder.copy(alpha = 0.20f),
                             modifier = Modifier.padding(horizontal = UpaharDimens.Space16),
                         )
                         NotificationToggleRow(
@@ -266,15 +270,14 @@ fun NotificationSettingsScreen(
                     }
 
                     // Privacy note
-                    Surface(
-                        shape = CardShape,
-                        color = SurfaceAlt,
+                    UpaharCard(
+                        containerColor = SurfaceAlt,
+                        contentPadding = PaddingValues(UpaharDimens.Space16),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             verticalAlignment = Alignment.Top,
                             horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-                            modifier = Modifier.padding(UpaharDimens.Space16),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Lock,
@@ -333,7 +336,11 @@ private fun NotificationToggleRow(
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = BrandGreen,
-                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                checkedThumbColor = SurfaceWhite,
+                checkedBorderColor = BrutalBorder,
+                uncheckedTrackColor = SurfaceAlt,
+                uncheckedThumbColor = Ink,
+                uncheckedBorderColor = BrutalBorder,
             ),
             modifier = Modifier.testTag(switchTestTag),
         )

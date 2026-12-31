@@ -8,8 +8,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,7 +35,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CardGiftcard
@@ -43,12 +44,10 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -58,8 +57,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -82,15 +81,21 @@ import com.example.ui.components.UpaharStatusBarAppearance
 import com.example.ui.components.UpaharTextButton
 import com.example.ui.components.UpaharMotion
 import com.example.ui.components.rememberAnimationsEnabled
+import com.example.ui.components.upaharBrutalShadow
 import com.example.ui.theme.BrandGreen
 import com.example.ui.theme.BrandGreenDark
-import com.example.ui.theme.HeaderBottomShape
+import com.example.ui.theme.BrutalBorder
+import com.example.ui.theme.ButtonShape
+import com.example.ui.theme.Ink
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.InkOnWarm
 import com.example.ui.theme.LauncherGreen
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceWhite
+import com.example.ui.theme.TextFieldShape
 import com.example.ui.theme.UpaharDimens
+import com.example.ui.theme.WarmYellow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -171,7 +176,7 @@ fun HomeScreen(
                         .fillMaxSize()
                         .testTag("home_gifts_grid"),
                 ) {
-                    // 1. Edge-to-edge scrolling BrandGreen header behind status bar (24dp bottom corners)
+                    // 1. Edge-to-edge scrolling flat BrandGreen header with 2dp bottom ink seam
                     item(span = { GridItemSpan(maxLineSpan) }, key = "home_hero_header") {
                         HomeGreenHeader(
                             radiusPillLabel = radiusPillLabel,
@@ -182,14 +187,15 @@ fun HomeScreen(
                         )
                     }
 
-                    // 2. Pill category chips (no outline, solid green when selected)
+                    // 2. Pill category chips (2dp ink border, 2dp hard shadow, WarmYellow when selected)
                     item(span = { GridItemSpan(maxLineSpan) }, key = "home_category_row") {
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = UpaharDimens.ScreenHorizontalPadding),
+                            contentPadding = PaddingValues(
+                                horizontal = UpaharDimens.ScreenHorizontalPadding,
+                                vertical = UpaharDimens.Space4,
+                            ),
                             horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = UpaharDimens.Space4),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             item(key = "cat_all") {
                                 UpaharSelectableChip(
@@ -243,7 +249,6 @@ fun HomeScreen(
                                 item(span = { GridItemSpan(maxLineSpan) }, key = "area_prompt") {
                                     UpaharCard(
                                         containerColor = SoftGreen,
-                                        elevation = 0.dp,
                                         contentPadding = PaddingValues(
                                             horizontal = UpaharDimens.Space16,
                                             vertical = UpaharDimens.Space12,
@@ -419,27 +424,52 @@ fun HomeScreen(
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(UpaharDimens.ScreenHorizontalPadding),
+                .padding(
+                    start = UpaharDimens.ScreenHorizontalPadding,
+                    end = UpaharDimens.ScreenHorizontalPadding,
+                    top = UpaharDimens.Space12,
+                    bottom = UpaharDimens.Space16,
+                ),
         ) {
-            ExtendedFloatingActionButton(
+            val fabInteractionSource = remember { MutableInteractionSource() }
+            Surface(
                 onClick = onGiveItemClick,
-                containerColor = BrandGreen,
+                interactionSource = fabInteractionSource,
+                shape = ButtonShape,
+                color = BrandGreen,
                 contentColor = SurfaceWhite,
-                shape = PillShape,
-                icon = {
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
+                modifier = Modifier
+                    .upaharBrutalShadow(
+                        shape = ButtonShape,
+                        shadowOffset = UpaharDimens.BrutalShadowOffset,
+                        interactionSource = fabInteractionSource,
+                    )
+                    .defaultMinSize(minHeight = UpaharDimens.PrimaryButtonHeight)
+                    .testTag("home_give_item_fab"),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
+                    modifier = Modifier.padding(
+                        horizontal = UpaharDimens.Space20,
+                        vertical = UpaharDimens.Space12,
+                    ),
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.VolunteerActivism,
                         contentDescription = null,
+                        tint = SurfaceWhite,
                     )
-                },
-                text = {
                     Text(
                         text = stringResource(R.string.home_fab_give),
                         style = MaterialTheme.typography.labelLarge,
+                        color = SurfaceWhite,
                     )
-                },
-                modifier = Modifier.testTag("home_give_item_fab"),
-            )
+                }
+            }
         }
     }
 
@@ -467,15 +497,23 @@ private fun HomeGreenHeader(
     onOpenAreaSheet: () -> Unit,
     onOpenSearchFilters: () -> Unit,
 ) {
+    val radiusInteractionSource = remember { MutableInteractionSource() }
+    val searchInteractionSource = remember { MutableInteractionSource() }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(HeaderBottomShape)
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(BrandGreen, BrandGreenDark),
-                ),
-            ),
+            .background(BrandGreen)
+            .drawWithContent {
+                drawContent()
+                val strokePx = UpaharDimens.BrutalBorderWidth.toPx()
+                drawLine(
+                    color = BrutalBorder,
+                    start = Offset(0f, size.height - strokePx / 2f),
+                    end = Offset(size.width, size.height - strokePx / 2f),
+                    strokeWidth = strokePx,
+                )
+            },
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space16),
@@ -489,7 +527,7 @@ private fun HomeGreenHeader(
                     bottom = UpaharDimens.Space20,
                 ),
         ) {
-            // Top bar row: UPAHAR logo + radius selector pill
+            // Top bar row: UPAHAR logo + clickable radius selector pill
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -501,9 +539,12 @@ private fun HomeGreenHeader(
                     modifier = Modifier.weight(1f, fill = false),
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(11.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = LauncherGreen,
-                        modifier = Modifier.size(36.dp),
+                        tonalElevation = 0.dp,
+                        shadowElevation = 0.dp,
+                        border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
+                        modifier = Modifier.size(38.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Image(
@@ -527,11 +568,20 @@ private fun HomeGreenHeader(
 
                 Surface(
                     onClick = onOpenAreaSheet,
+                    interactionSource = radiusInteractionSource,
                     shape = PillShape,
-                    color = SurfaceWhite.copy(alpha = 0.16f),
-                    contentColor = SurfaceWhite,
+                    color = SurfaceWhite,
+                    contentColor = Ink,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                     modifier = Modifier
-                        .minimumInteractiveComponentSize()
+                        .upaharBrutalShadow(
+                            shape = PillShape,
+                            shadowOffset = UpaharDimens.BrutalShadowOffsetSmall,
+                            interactionSource = radiusInteractionSource,
+                        )
+                        .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
                         .testTag("home_radius_pill"),
                 ) {
                     Row(
@@ -545,20 +595,20 @@ private fun HomeGreenHeader(
                         Icon(
                             imageVector = Icons.Outlined.LocationOn,
                             contentDescription = null,
-                            tint = SurfaceWhite,
+                            tint = Ink,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
                             text = radiusPillLabel,
                             style = MaterialTheme.typography.labelLarge,
-                            color = SurfaceWhite,
+                            color = Ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Icon(
                             imageVector = Icons.Outlined.KeyboardArrowDown,
                             contentDescription = null,
-                            tint = SurfaceWhite,
+                            tint = Ink,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -572,14 +622,22 @@ private fun HomeGreenHeader(
                 color = SurfaceWhite,
             )
 
-            // Crisp white pill search trigger bar
+            // Soft neo-brutalist 12dp white search trigger bar (4dp hard shadow, full 52dp body height)
             Surface(
                 onClick = onOpenSearchFilters,
-                shape = PillShape,
+                interactionSource = searchInteractionSource,
+                shape = TextFieldShape,
                 color = SurfaceWhite,
-                shadowElevation = 2.dp,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .upaharBrutalShadow(
+                        shape = TextFieldShape,
+                        shadowOffset = UpaharDimens.BrutalShadowOffset,
+                        interactionSource = searchInteractionSource,
+                    )
                     .defaultMinSize(minHeight = UpaharDimens.PrimaryButtonHeight)
                     .testTag("home_search_bar"),
             ) {
@@ -593,13 +651,13 @@ private fun HomeGreenHeader(
                     Icon(
                         imageVector = Icons.Outlined.Search,
                         contentDescription = null,
-                        tint = BrandGreen,
+                        tint = Ink,
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
                         text = query.ifBlank { stringResource(R.string.home_search_placeholder) },
                         style = MaterialTheme.typography.bodyLarge,
-                        color = if (query.isBlank()) InkMuted else MaterialTheme.colorScheme.onSurface,
+                        color = if (query.isBlank()) InkMuted else Ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -610,18 +668,24 @@ private fun HomeGreenHeader(
                     ) {
                         if (activeFilterCount > 0) {
                             Surface(
-                                shape = CircleShape,
-                                color = BrandGreen,
-                                contentColor = SurfaceWhite,
-                                modifier = Modifier.size(22.dp),
+                                shape = PillShape,
+                                color = WarmYellow,
+                                contentColor = InkOnWarm,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 0.dp,
+                                border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
+                                modifier = Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp),
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                ) {
                                     Text(
                                         text = activeFilterCount.toString(),
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                         ),
-                                        color = SurfaceWhite,
+                                        color = InkOnWarm,
                                     )
                                 }
                             }
@@ -629,7 +693,7 @@ private fun HomeGreenHeader(
                         Icon(
                             imageVector = Icons.Outlined.Tune,
                             contentDescription = stringResource(R.string.home_filter_button_cd),
-                            tint = if (activeFilterCount > 0) BrandGreen else InkMuted,
+                            tint = if (activeFilterCount > 0) BrandGreen else Ink,
                             modifier = Modifier.size(20.dp),
                         )
                     }

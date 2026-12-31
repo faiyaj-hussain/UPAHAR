@@ -30,6 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.BuildConfig
 import com.example.R
 import com.example.ui.components.UpaharCard
+import com.example.ui.theme.Ink
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.UpaharDimens
 
@@ -94,7 +95,7 @@ fun DebugToolsProfileSection(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = Ink,
             )
         }
     }

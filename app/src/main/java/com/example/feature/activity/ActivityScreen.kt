@@ -2,7 +2,9 @@ package com.example.feature.activity
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -75,12 +78,14 @@ import com.example.ui.components.rememberAnimationsEnabled
 import com.example.ui.components.upaharColorSpec
 import com.example.ui.components.upaharStateContentTransform
 import com.example.ui.theme.BrandGreen
-import com.example.ui.theme.BrandGreenDark
-import com.example.ui.theme.HeaderBottomShape
+import com.example.ui.theme.BrutalBorder
+import com.example.ui.theme.CardShape
+import com.example.ui.theme.Ink
+import com.example.ui.theme.InkOnWarm
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
-import com.example.ui.theme.UpaharShapes
+import com.example.ui.theme.WarmYellow
 import com.example.ui.theme.Warning
 import com.example.ui.theme.WarningContainerLight
 
@@ -143,17 +148,22 @@ fun ActivityScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        // Compact BrandGreen Tab Header with 24dp rounded bottom corners
+        // Compact flat BrandGreen Tab Header with 2dp bottom ink seam (no gradient)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(HeaderBottomShape)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(BrandGreen, BrandGreenDark),
-                    ),
-                )
+                .background(BrandGreen)
+                .drawWithContent {
+                    drawContent()
+                    val strokePx = UpaharDimens.BrutalBorderWidth.toPx()
+                    drawLine(
+                        color = BrutalBorder,
+                        start = Offset(0f, size.height - strokePx / 2f),
+                        end = Offset(size.width, size.height - strokePx / 2f),
+                        strokeWidth = strokePx,
+                    )
+                }
                 .statusBarsPadding()
                 .padding(
                     start = UpaharDimens.ScreenHorizontalPadding,
@@ -182,9 +192,10 @@ fun ActivityScreen(
         }
 
         if (actionState.actionError != null) {
-            Surface(
-                shape = UpaharShapes.medium,
-                color = MaterialTheme.colorScheme.errorContainer,
+            UpaharCard(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                border = BorderStroke(UpaharDimens.BrutalBorderWidth, MaterialTheme.colorScheme.error),
+                contentPadding = PaddingValues(UpaharDimens.Space16),
                 modifier = Modifier
                     .widthIn(max = UpaharDimens.MaxContentWidth)
                     .fillMaxWidth()
@@ -197,7 +208,6 @@ fun ActivityScreen(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                     verticalAlignment = Alignment.Top,
-                    modifier = Modifier.padding(UpaharDimens.Space16),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.ErrorOutline,
@@ -339,7 +349,10 @@ private fun ActivitySegmentSwitch(
 ) {
     Surface(
         shape = PillShape,
-        color = SurfaceWhite.copy(alpha = 0.16f),
+        color = SurfaceWhite,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget),
@@ -382,12 +395,12 @@ private fun ActivitySegmentTab(
 ) {
     val animationsEnabled = rememberAnimationsEnabled()
     val containerColor by animateColorAsState(
-        targetValue = if (selected) SurfaceWhite else Color.Transparent,
+        targetValue = if (selected) WarmYellow else Color.Transparent,
         animationSpec = upaharColorSpec(animationsEnabled),
         label = "activitySegmentBg",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) BrandGreen else SurfaceWhite.copy(alpha = 0.90f),
+        targetValue = if (selected) InkOnWarm else Ink,
         animationSpec = upaharColorSpec(animationsEnabled),
         label = "activitySegmentFg",
     )
@@ -395,6 +408,8 @@ private fun ActivitySegmentTab(
     Surface(
         shape = PillShape,
         color = containerColor,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         modifier = modifier
             .defaultMinSize(minHeight = 40.dp)
             .clip(PillShape)
@@ -444,7 +459,7 @@ private fun MyGiftActivityCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(UpaharShapes.medium)
+                    .clip(CardShape)
                     .clickable(onClick = onOpenGiftDetail),
             ) {
                 GiftThumbnail(
@@ -496,7 +511,7 @@ private fun MyGiftActivityCard(
                     nowMillis,
                 )
                 Surface(
-                    shape = UpaharShapes.medium,
+                    shape = CardShape,
                     color = WarningContainerLight,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -609,7 +624,7 @@ private fun MyRequestActivityCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(UpaharShapes.medium)
+                    .clip(CardShape)
                     .clickable(onClick = onOpenGiftDetail),
             ) {
                 GiftThumbnail(
@@ -694,6 +709,7 @@ private fun GiftThumbnail(
         placeholderIconSize = 24.dp,
         modifier = Modifier
             .size(72.dp)
-            .clip(UpaharShapes.medium),
+            .clip(CardShape)
+            .border(UpaharDimens.BrutalBorderWidth, BrutalBorder, CardShape),
     )
 }

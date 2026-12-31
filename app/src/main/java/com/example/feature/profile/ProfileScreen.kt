@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -83,12 +85,16 @@ import com.example.ui.components.UpaharStatusBarAppearance
 import com.example.ui.components.UpaharStatusChip
 import com.example.ui.components.UpaharTextButton
 import com.example.ui.components.rememberAnimationsEnabled
+import com.example.ui.components.upaharBrutalShadow
 import com.example.ui.components.upaharStateContentTransform
 import com.example.ui.theme.BrandGreen
-import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.CardShape
+import com.example.ui.theme.DisabledBorder
+import com.example.ui.theme.DisabledContent
+import com.example.ui.theme.DisabledSurface
 import com.example.ui.theme.ErrorContainerLight
-import com.example.ui.theme.HeaderBottomShape
+import com.example.ui.theme.Ink
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceAlt
@@ -198,12 +204,17 @@ private fun ProfileCompactGreenHeader(
         contentAlignment = Alignment.TopCenter,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(HeaderBottomShape)
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(BrandGreen, BrandGreenDark),
-                ),
-            )
+            .background(BrandGreen)
+            .drawWithContent {
+                drawContent()
+                val strokePx = UpaharDimens.BrutalBorderWidth.toPx()
+                drawLine(
+                    color = BrutalBorder,
+                    start = Offset(0f, size.height - strokePx / 2f),
+                    end = Offset(size.width, size.height - strokePx / 2f),
+                    strokeWidth = strokePx,
+                )
+            }
             .statusBarsPadding(),
     ) {
         Column(
@@ -228,12 +239,28 @@ private fun ProfileCompactGreenHeader(
                     color = SurfaceWhite,
                 )
                 if (profile != null) {
+                    val editInteractionSource = remember { MutableInteractionSource() }
+                    val editEnabled = profile.isActive
+                    val editContentColor = if (editEnabled) Ink else DisabledContent
                     Surface(
                         onClick = onEditPublicProfile,
-                        enabled = profile.isActive,
+                        enabled = editEnabled,
+                        interactionSource = editInteractionSource,
                         shape = PillShape,
-                        color = SurfaceWhite.copy(alpha = 0.16f),
+                        color = if (editEnabled) SurfaceWhite else DisabledSurface,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 0.dp,
+                        border = BorderStroke(
+                            UpaharDimens.BrutalBorderWidth,
+                            if (editEnabled) BrutalBorder else DisabledBorder,
+                        ),
                         modifier = Modifier
+                            .upaharBrutalShadow(
+                                shape = PillShape,
+                                shadowOffset = UpaharDimens.BrutalShadowOffsetSmall,
+                                enabled = editEnabled,
+                                interactionSource = editInteractionSource,
+                            )
                             .defaultMinSize(minHeight = UpaharDimens.MinTouchTarget)
                             .testTag("edit_profile_button"),
                     ) {
@@ -248,25 +275,28 @@ private fun ProfileCompactGreenHeader(
                             Icon(
                                 imageVector = Icons.Outlined.Edit,
                                 contentDescription = null,
-                                tint = SurfaceWhite,
+                                tint = editContentColor,
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
                                 text = stringResource(R.string.profile_action_edit),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = SurfaceWhite,
+                                color = editContentColor,
                             )
                         }
                     }
                 } else {
                     Surface(
                         shape = PillShape,
-                        color = SurfaceWhite.copy(alpha = 0.16f),
+                        color = SurfaceWhite,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 0.dp,
+                        border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                     ) {
                         Text(
                             text = stringResource(R.string.profile_badge_public_private),
                             style = MaterialTheme.typography.labelSmall,
-                            color = SurfaceWhite,
+                            color = Ink,
                             modifier = Modifier.padding(
                                 horizontal = UpaharDimens.Space12,
                                 vertical = UpaharDimens.Space4,
@@ -326,7 +356,10 @@ private fun ProfileCompactGreenHeader(
                         ) {
                             Surface(
                                 shape = PillShape,
-                                color = SurfaceWhite.copy(alpha = 0.16f),
+                                color = SurfaceWhite,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 0.dp,
+                                border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                             ) {
                                 Text(
                                     text = stringResource(
@@ -335,7 +368,7 @@ private fun ProfileCompactGreenHeader(
                                         profile.receivedCount,
                                     ),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = SurfaceWhite,
+                                    color = Ink,
                                     modifier = Modifier.padding(
                                         horizontal = UpaharDimens.Space12,
                                         vertical = UpaharDimens.Space4,
@@ -387,16 +420,19 @@ private fun ProfileLoadedContent(
                 ),
         ) {
             if (profile.status == AccountStatus.SUSPENDED) {
-                Surface(
-                    shape = CardShape,
-                    color = ErrorContainerLight,
+                UpaharCard(
+                    containerColor = ErrorContainerLight,
+                    border = BorderStroke(
+                        UpaharDimens.BrutalBorderWidth,
+                        MaterialTheme.colorScheme.error,
+                    ),
+                    contentPadding = PaddingValues(UpaharDimens.Space16),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = stringResource(R.string.profile_status_suspended_banner),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(UpaharDimens.Space16),
                     )
                 }
             }
@@ -421,7 +457,8 @@ private fun ProfileLoadedContent(
                     modifier = Modifier.testTag("profile_notifications_row"),
                 )
                 HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                    thickness = 1.5.dp,
+                    color = BrutalBorder.copy(alpha = 0.20f),
                     modifier = Modifier.padding(horizontal = UpaharDimens.Space16),
                 )
                 ProfileMenuRow(
@@ -432,7 +469,8 @@ private fun ProfileLoadedContent(
                     modifier = Modifier.testTag("profile_blocked_users_row"),
                 )
                 HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                    thickness = 1.5.dp,
+                    color = BrutalBorder.copy(alpha = 0.20f),
                     modifier = Modifier.padding(horizontal = UpaharDimens.Space16),
                 )
                 ProfileMenuRow(
@@ -534,7 +572,7 @@ private fun ProfileMenuRow(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = Ink,
         )
     }
 }
@@ -557,7 +595,9 @@ private fun ProfileAvatar(
     Surface(
         shape = CircleShape,
         color = SoftGreen,
-        border = BorderStroke(2.dp, SurfaceWhite.copy(alpha = 0.85f)),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
         modifier = Modifier.size(64.dp),
     ) {
         if (!photoUrl.isNullOrBlank()) {
@@ -645,8 +685,10 @@ private fun PrivateContactCard(
             )
         } else {
             Surface(
-                shape = MaterialTheme.shapes.medium,
+                shape = CardShape,
                 color = SurfaceAlt,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -689,8 +731,10 @@ private fun PrivateFieldTile(
     iconTint: Color,
 ) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = CardShape,
         color = SurfaceAlt,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

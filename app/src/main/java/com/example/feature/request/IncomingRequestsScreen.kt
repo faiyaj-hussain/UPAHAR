@@ -1,6 +1,7 @@
 package com.example.feature.request
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,13 +72,13 @@ import com.example.ui.components.chipIcon
 import com.example.ui.components.chipTone
 import com.example.ui.components.labelRes
 import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.CardShape
 import com.example.ui.theme.InkOnWarm
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceAlt
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
-import com.example.ui.theme.UpaharShapes
 import com.example.ui.theme.Warning
 import com.example.ui.theme.WarningContainerLight
 
@@ -269,7 +270,8 @@ fun IncomingRequestsScreen(
                                         placeholderIconSize = 24.dp,
                                         modifier = Modifier
                                             .size(72.dp)
-                                            .clip(UpaharShapes.medium),
+                                            .clip(CardShape)
+                                            .border(UpaharDimens.BrutalBorderWidth, BrutalBorder, CardShape),
                                     )
                                     Column(
                                         verticalArrangement = Arrangement.spacedBy(UpaharDimens.Space4),
@@ -304,18 +306,18 @@ fun IncomingRequestsScreen(
                             }
                         }
 
-                        // Action error banner
+                        // Action error banner (non-clickable: 2dp error border, zero shadow)
                         if (actionState.actionError != null) {
                             item(key = "action_error") {
-                                Surface(
-                                    shape = UpaharShapes.medium,
-                                    color = MaterialTheme.colorScheme.errorContainer,
+                                UpaharCard(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    border = BorderStroke(UpaharDimens.BrutalBorderWidth, MaterialTheme.colorScheme.error),
+                                    contentPadding = PaddingValues(UpaharDimens.Space16),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                                         verticalAlignment = Alignment.Top,
-                                        modifier = Modifier.padding(UpaharDimens.Space16),
                                     ) {
                                         Icon(
                                             imageVector = Icons.Outlined.ErrorOutline,
@@ -336,18 +338,17 @@ fun IncomingRequestsScreen(
                             }
                         }
 
-                        // 2. Policy Notice when Available
+                        // 2. Policy Notice when Available (non-clickable: 2dp ink border, zero shadow)
                         if (item.status == ItemStatus.AVAILABLE) {
                             item(key = "policy_notice") {
-                                Surface(
-                                    shape = CardShape,
-                                    color = WarningContainerLight,
+                                UpaharCard(
+                                    containerColor = WarningContainerLight,
+                                    contentPadding = PaddingValues(UpaharDimens.Space16),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                                         verticalAlignment = Alignment.Top,
-                                        modifier = Modifier.padding(UpaharDimens.Space16),
                                     ) {
                                         Surface(
                                             shape = CircleShape,
@@ -537,7 +538,7 @@ private fun PendingRequestCard(
             }
 
             Surface(
-                shape = UpaharShapes.medium,
+                shape = CardShape,
                 color = SurfaceAlt,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -594,7 +595,6 @@ private fun SelectedRecipientCard(
 
     UpaharCard(
         contentPadding = PaddingValues(UpaharDimens.CardPadding),
-        border = BorderStroke(UpaharDimens.SelectionBorderWidth, MaterialTheme.colorScheme.primary),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("selected_recipient_card_${request.id}"),
@@ -637,7 +637,7 @@ private fun SelectedRecipientCard(
 
             if (itemStatus == ItemStatus.RESERVED && reservationExpiresAtEpochMillis != null) {
                 Surface(
-                    shape = UpaharShapes.medium,
+                    shape = CardShape,
                     color = WarningContainerLight,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -669,7 +669,7 @@ private fun SelectedRecipientCard(
             }
 
             Surface(
-                shape = UpaharShapes.medium,
+                shape = CardShape,
                 color = SurfaceAlt,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -683,7 +683,7 @@ private fun SelectedRecipientCard(
 
             if (isOwner && itemStatus == ItemStatus.RESERVED) {
                 Surface(
-                    shape = UpaharShapes.medium,
+                    shape = CardShape,
                     color = SoftGreen,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -787,7 +787,11 @@ private fun RequesterSafetyMenu(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismiss,
+            shape = CardShape,
             containerColor = SurfaceWhite,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
         ) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.safety_action_report_neighbor)) },

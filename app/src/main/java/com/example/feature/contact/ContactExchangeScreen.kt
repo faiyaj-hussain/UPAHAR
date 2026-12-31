@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,15 +100,16 @@ import com.example.ui.components.upaharColorSpec
 import com.example.ui.components.upaharStateContentTransform
 import com.example.ui.theme.BrandGreen
 import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.CardShape
+import com.example.ui.theme.DisabledBorder
 import com.example.ui.theme.InkOnWarm
-import com.example.ui.theme.Outline
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceAlt
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
-import com.example.ui.theme.UpaharShapes
+import com.example.ui.theme.WarmYellow
 import com.example.ui.theme.Warning
 import com.example.ui.theme.WarningContainerLight
 import kotlinx.coroutines.delay
@@ -265,7 +267,11 @@ fun ContactExchangeScreen(
                             DropdownMenu(
                                 expanded = showSafetyMenu,
                                 onDismissRequest = { showSafetyMenu = false },
+                                shape = CardShape,
                                 containerColor = SurfaceWhite,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 0.dp,
+                                border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.safety_action_report_neighbor)) },
@@ -563,7 +569,8 @@ private fun GiftContextCard(
                     placeholderIconSize = 28.dp,
                     modifier = Modifier
                         .size(72.dp)
-                        .clip(UpaharShapes.medium),
+                        .clip(CardShape)
+                        .border(UpaharDimens.BrutalBorderWidth, BrutalBorder, CardShape),
                 )
 
                 Column(
@@ -596,7 +603,7 @@ private fun GiftContextCard(
 
             if (countdown != null && !share.status.isTerminal) {
                 Surface(
-                    shape = UpaharShapes.medium,
+                    shape = CardShape,
                     color = WarningContainerLight,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -630,16 +637,15 @@ private fun GiftContextCard(
 private fun MissingPrivateContactCard(
     onOpenPrivateContactSettings: () -> Unit,
 ) {
-    Surface(
-        shape = CardShape,
-        color = WarningContainerLight,
+    UpaharCard(
+        containerColor = WarningContainerLight,
+        contentPadding = PaddingValues(UpaharDimens.CardPadding),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("missing_private_contact_card"),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
-            modifier = Modifier.padding(UpaharDimens.CardPadding),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -699,12 +705,12 @@ private fun ContactExchangeProgressStepper(
     val step3Done = contactReady
 
     val connector1Color by animateColorAsState(
-        targetValue = if (step2Done) BrandGreen else Outline,
+        targetValue = if (step2Done) BrutalBorder else DisabledBorder,
         animationSpec = upaharColorSpec(animationsEnabled),
         label = "stepConnector1",
     )
     val connector2Color by animateColorAsState(
-        targetValue = if (step3Done) BrandGreen else Outline,
+        targetValue = if (step3Done) BrutalBorder else DisabledBorder,
         animationSpec = upaharColorSpec(animationsEnabled),
         label = "stepConnector2",
     )
@@ -775,7 +781,7 @@ private fun ProgressStepItem(
     val badgeBg by animateColorAsState(
         targetValue = when {
             isCompleted -> BrandGreen
-            isActive -> SoftGreen
+            isActive -> WarmYellow
             else -> SurfaceAlt
         },
         animationSpec = upaharColorSpec(animationsEnabled),
@@ -784,11 +790,16 @@ private fun ProgressStepItem(
     val badgeFg by animateColorAsState(
         targetValue = when {
             isCompleted -> SurfaceWhite
-            isActive -> BrandGreenDark
+            isActive -> InkOnWarm
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
         animationSpec = upaharColorSpec(animationsEnabled),
         label = "stepBadgeFg",
+    )
+    val badgeBorderColor by animateColorAsState(
+        targetValue = if (isCompleted || isActive) BrutalBorder else DisabledBorder,
+        animationSpec = upaharColorSpec(animationsEnabled),
+        label = "stepBadgeBorder",
     )
 
     Column(
@@ -799,6 +810,9 @@ private fun ProgressStepItem(
         Surface(
             shape = CircleShape,
             color = badgeBg,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(UpaharDimens.BrutalBorderWidth, badgeBorderColor),
             modifier = Modifier.size(32.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -861,7 +875,10 @@ private fun MutualConsentStatusCard(
                 hasConsented = share.ownerConsent,
             )
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+            HorizontalDivider(
+                thickness = 1.5.dp,
+                color = BrutalBorder.copy(alpha = 0.20f),
+            )
 
             ParticipantConsentRow(
                 stepNumber = "2",
@@ -872,7 +889,7 @@ private fun MutualConsentStatusCard(
             )
 
             Surface(
-                shape = UpaharShapes.medium,
+                shape = CardShape,
                 color = SurfaceAlt,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -917,6 +934,12 @@ private fun ParticipantConsentRow(
         Surface(
             shape = CircleShape,
             color = if (hasConsented) BrandGreen else SurfaceAlt,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(
+                UpaharDimens.BrutalBorderWidth,
+                if (hasConsented) BrutalBorder else DisabledBorder,
+            ),
             modifier = Modifier.size(36.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -1041,7 +1064,6 @@ private fun AuthorizedContactCard(
 ) {
     UpaharCard(
         contentPadding = PaddingValues(UpaharDimens.CardPadding),
-        border = BorderStroke(UpaharDimens.SelectionBorderWidth, BrandGreen),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("authorized_contact_card"),
@@ -1079,7 +1101,7 @@ private fun AuthorizedContactCard(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         UpaharShimmerBox(
-                            shape = UpaharShapes.medium,
+                            shape = CardShape,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(84.dp),
@@ -1109,7 +1131,7 @@ private fun AuthorizedContactCard(
 
                 else -> {
                     Surface(
-                        shape = UpaharShapes.medium,
+                        shape = CardShape,
                         color = SoftGreen,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -1225,15 +1247,14 @@ private fun ContactActionButton(
 
 @Composable
 private fun SafePickupReminderCard() {
-    Surface(
-        shape = CardShape,
-        color = SoftGreen,
+    UpaharCard(
+        containerColor = SoftGreen,
+        contentPadding = PaddingValues(UpaharDimens.CardPadding),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
-            modifier = Modifier.padding(UpaharDimens.CardPadding),
         ) {
             Surface(
                 shape = CircleShape,

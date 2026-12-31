@@ -3,6 +3,7 @@ package com.example.feature.listing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,12 +28,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.components.UpaharCard
 import com.example.ui.components.UpaharSheet
 import com.example.ui.components.UpaharSheetHeader
+import com.example.ui.theme.Ink
 import com.example.ui.theme.SoftGreen
-import com.example.ui.theme.SurfaceAlt
 import com.example.ui.theme.UpaharDimens
-import com.example.ui.theme.UpaharShapes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,13 +86,14 @@ private fun PhotoSourceOptionRow(
     onClick: () -> Unit,
     testTag: String,
 ) {
-    Surface(
+    UpaharCard(
         onClick = onClick,
-        shape = UpaharShapes.medium,
-        color = SurfaceAlt,
+        contentPadding = PaddingValues(
+            horizontal = UpaharDimens.Space16,
+            vertical = UpaharDimens.Space12,
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
             .testTag(testTag),
     ) {
         Row(
@@ -99,10 +101,7 @@ private fun PhotoSourceOptionRow(
             horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = UpaharDimens.Space16,
-                    vertical = UpaharDimens.Space12,
-                ),
+                .defaultMinSize(minHeight = 40.dp),
         ) {
             Surface(
                 shape = CircleShape,
@@ -136,7 +135,7 @@ private fun PhotoSourceOptionRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = Ink,
                 modifier = Modifier.size(20.dp),
             )
         }

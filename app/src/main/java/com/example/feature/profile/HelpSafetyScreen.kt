@@ -49,8 +49,10 @@ import com.example.R
 import com.example.navigation.LegalDocType
 import com.example.ui.components.UpaharCard
 import com.example.ui.components.UpaharTopBar
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.ErrorContainerLight
 import com.example.ui.theme.GiftOrangeDark
+import com.example.ui.theme.Ink
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SoftOrange
 import com.example.ui.theme.UpaharDimens
@@ -162,12 +164,13 @@ fun HelpSafetyScreen(
                         iconTint = MaterialTheme.colorScheme.primary,
                         text = stringResource(R.string.help_safety_blocked_row),
                         textColor = MaterialTheme.colorScheme.onSurface,
-                        chevronTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        chevronTint = Ink,
                         onClick = onOpenBlockedUsers,
                         modifier = Modifier.testTag("help_safety_blocked_users_row"),
                     )
                     HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                        thickness = 1.5.dp,
+                        color = BrutalBorder.copy(alpha = 0.20f),
                         modifier = Modifier.padding(horizontal = UpaharDimens.Space16),
                     )
                     HelpMenuRow(
@@ -203,12 +206,13 @@ fun HelpSafetyScreen(
                         iconTint = MaterialTheme.colorScheme.primary,
                         text = stringResource(R.string.help_safety_privacy_row),
                         textColor = MaterialTheme.colorScheme.onSurface,
-                        chevronTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        chevronTint = Ink,
                         onClick = { onOpenLegalDocument(LegalDocType.PRIVACY) },
                         modifier = Modifier.testTag("help_safety_privacy_row"),
                     )
                     HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                        thickness = 1.5.dp,
+                        color = BrutalBorder.copy(alpha = 0.20f),
                         modifier = Modifier.padding(horizontal = UpaharDimens.Space16),
                     )
                     HelpMenuRow(
@@ -217,7 +221,7 @@ fun HelpSafetyScreen(
                         iconTint = MaterialTheme.colorScheme.primary,
                         text = stringResource(R.string.help_safety_terms_row),
                         textColor = MaterialTheme.colorScheme.onSurface,
-                        chevronTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        chevronTint = Ink,
                         onClick = { onOpenLegalDocument(LegalDocType.TERMS) },
                         modifier = Modifier.testTag("help_safety_terms_row"),
                     )

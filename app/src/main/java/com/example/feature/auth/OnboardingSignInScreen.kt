@@ -1,5 +1,6 @@
 package com.example.feature.auth
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +34,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -47,9 +49,7 @@ import com.example.navigation.LegalDocType
 import com.example.ui.components.UpaharButtonPrimary
 import com.example.ui.components.UpaharCard
 import com.example.ui.components.UpaharTextButton
-import com.example.ui.theme.CardShadow
-import com.example.ui.theme.CardShadowAmbient
-import com.example.ui.theme.CardShape
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.ErrorContainerLight
 import com.example.ui.theme.GiftOrangeDark
 import com.example.ui.theme.SoftGreen
@@ -70,9 +70,20 @@ fun OnboardingSignInScreen(
         bottomBar = {
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = UpaharDimens.CardTonalElevation,
-                shadowElevation = 8.dp,
-                modifier = Modifier.fillMaxWidth(),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .drawWithContent {
+                        drawContent()
+                        val strokePx = UpaharDimens.BrutalBorderWidth.toPx()
+                        drawLine(
+                            color = BrutalBorder,
+                            start = Offset(0f, strokePx / 2f),
+                            end = Offset(size.width, strokePx / 2f),
+                            strokeWidth = strokePx,
+                        )
+                    },
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -95,9 +106,13 @@ fun OnboardingSignInScreen(
                                 AuthErrorType.MISSING_CONFIG -> stringResource(R.string.auth_error_missing_config)
                                 AuthErrorType.GENERIC -> stringResource(R.string.auth_error_generic)
                             }
-                            Surface(
-                                shape = CardShape,
-                                color = ErrorContainerLight,
+                            UpaharCard(
+                                containerColor = ErrorContainerLight,
+                                border = BorderStroke(
+                                    UpaharDimens.BrutalBorderWidth,
+                                    MaterialTheme.colorScheme.error,
+                                ),
+                                contentPadding = PaddingValues(UpaharDimens.Space12),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = UpaharDimens.Space12),
@@ -106,7 +121,6 @@ fun OnboardingSignInScreen(
                                     text = errorMessage,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.padding(UpaharDimens.Space12),
                                 )
                             }
                         }
@@ -181,15 +195,10 @@ fun OnboardingSignInScreen(
                 Surface(
                     shape = CircleShape,
                     color = SurfaceWhite,
-                    tonalElevation = UpaharDimens.CardTonalElevation,
-                    modifier = Modifier
-                        .size(132.dp)
-                        .shadow(
-                            elevation = UpaharDimens.CardShadowElevation,
-                            shape = CircleShape,
-                            ambientColor = CardShadowAmbient,
-                            spotColor = CardShadow,
-                        ),
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
+                    modifier = Modifier.size(132.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,

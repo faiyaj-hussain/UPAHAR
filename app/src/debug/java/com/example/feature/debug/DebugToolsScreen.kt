@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -122,9 +123,13 @@ fun DebugToolsScreen(
                     ),
             ) {
                 // Explicit warning banner: temporary account credential, do not share
-                Surface(
-                    shape = CardShape,
-                    color = ErrorContainerLight,
+                UpaharCard(
+                    containerColor = ErrorContainerLight,
+                    border = BorderStroke(
+                        UpaharDimens.BrutalBorderWidth,
+                        MaterialTheme.colorScheme.error,
+                    ),
+                    contentPadding = PaddingValues(UpaharDimens.Space16),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("debug_token_warning_banner"),
@@ -132,11 +137,12 @@ fun DebugToolsScreen(
                     Row(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space12),
-                        modifier = Modifier.padding(UpaharDimens.Space16),
                     ) {
                         Surface(
                             shape = CircleShape,
                             color = SurfaceWhite,
+                            tonalElevation = 0.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.size(36.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -238,8 +244,10 @@ fun DebugToolsScreen(
                                 DebugTokenError.TOKEN_PARSE_FAILED -> stringResource(R.string.debug_token_error_parse_failed)
                             }
                             Surface(
-                                shape = MaterialTheme.shapes.medium,
+                                shape = CardShape,
                                 color = ErrorContainerLight,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("debug_token_error_box"),
@@ -376,8 +384,10 @@ private fun DebugMetadataRow(
     testTag: String,
 ) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = CardShape,
         color = SurfaceAlt,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp),

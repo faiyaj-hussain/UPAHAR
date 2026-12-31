@@ -3,7 +3,9 @@ package com.example.feature.listing
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +58,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -98,17 +102,19 @@ import com.example.ui.components.labelRes
 import com.example.ui.components.rememberAnimationsEnabled
 import com.example.ui.components.upaharColorSpec
 import com.example.ui.components.upaharStateContentTransform
+import androidx.compose.ui.text.font.FontWeight
 import com.example.ui.theme.BrandGreenDark
+import com.example.ui.theme.BrutalBorder
 import com.example.ui.theme.CardShape
+import com.example.ui.theme.Ink
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.PillShape
 import com.example.ui.theme.ReservedPhotoDim
-import com.example.ui.theme.ScrimDark
 import com.example.ui.theme.SoftGreen
 import com.example.ui.theme.SurfaceAlt
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.UpaharDimens
-import com.example.ui.theme.UpaharShapes
+import com.example.ui.theme.WarmYellow
 import com.example.ui.theme.Warning
 import com.example.ui.theme.WarningContainerLight
 
@@ -188,7 +194,11 @@ fun GiftDetailScreen(
                             DropdownMenu(
                                 expanded = showSafetyMenu,
                                 onDismissRequest = { showSafetyMenu = false },
+                                shape = CardShape,
                                 containerColor = SurfaceWhite,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 0.dp,
+                                border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.safety_action_report_listing)) },
@@ -311,13 +321,23 @@ fun GiftDetailScreen(
                         .padding(innerPadding)
                         .verticalScroll(rememberScrollState()),
                 ) {
-                    // 1. Edge-to-Edge Photo Pager with Page Dots
+                    // 1. Edge-to-Edge Photo Pager with 2dp bottom ink seam and Page Dots
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .widthIn(max = 680.dp)
                             .aspectRatio(4f / 3f)
-                            .background(SurfaceAlt),
+                            .background(SurfaceAlt)
+                            .drawWithContent {
+                                drawContent()
+                                val strokePx = UpaharDimens.BrutalBorderWidth.toPx()
+                                drawLine(
+                                    color = BrutalBorder,
+                                    start = Offset(0f, size.height - strokePx / 2f),
+                                    end = Offset(size.width, size.height - strokePx / 2f),
+                                    strokeWidth = strokePx,
+                                )
+                            },
                     ) {
                         if (item.photoUrls.isNotEmpty()) {
                             HorizontalPager(
@@ -373,7 +393,10 @@ fun GiftDetailScreen(
                             // Centered page dots pill
                             Surface(
                                 shape = PillShape,
-                                color = ScrimDark,
+                                color = Ink,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 0.dp,
+                                border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .padding(bottom = UpaharDimens.Space16)
@@ -396,7 +419,7 @@ fun GiftDetailScreen(
                                         )
                                         val dotColor by animateColorAsState(
                                             targetValue = if (isCurrent) {
-                                                SurfaceWhite
+                                                WarmYellow
                                             } else {
                                                 SurfaceWhite.copy(alpha = 0.45f)
                                             },
@@ -417,7 +440,11 @@ fun GiftDetailScreen(
                             // Compact photo counter pill at bottom-end
                             Surface(
                                 shape = PillShape,
-                                color = ScrimDark,
+                                color = SurfaceWhite,
+                                contentColor = Ink,
+                                tonalElevation = 0.dp,
+                                shadowElevation = 0.dp,
+                                border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(UpaharDimens.Space16),
@@ -428,8 +455,8 @@ fun GiftDetailScreen(
                                         pagerState.currentPage + 1,
                                         item.photoUrls.size,
                                     ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = SurfaceWhite,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = Ink,
                                     modifier = Modifier.padding(
                                         horizontal = UpaharDimens.Space12,
                                         vertical = 4.dp,
@@ -505,18 +532,17 @@ fun GiftDetailScreen(
                                     item.reservationExpiresAtEpochMillis,
                                     nowMillis,
                                 )
-                                Surface(
-                                    shape = UpaharShapes.medium,
-                                    color = WarningContainerLight,
+                                UpaharCard(
+                                    containerColor = WarningContainerLight,
+                                    contentPadding = PaddingValues(
+                                        horizontal = UpaharDimens.Space16,
+                                        vertical = UpaharDimens.Space12,
+                                    ),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(UpaharDimens.Space8),
-                                        modifier = Modifier.padding(
-                                            horizontal = UpaharDimens.Space16,
-                                            vertical = UpaharDimens.Space12,
-                                        ),
                                     ) {
                                         Icon(
                                             imageVector = Icons.Outlined.Schedule,
@@ -577,7 +603,8 @@ fun GiftDetailScreen(
                                     modifier = Modifier
                                         .size(52.dp)
                                         .clip(CircleShape)
-                                        .background(SoftGreen),
+                                        .background(SoftGreen)
+                                        .border(UpaharDimens.BrutalBorderWidth, BrutalBorder, CircleShape),
                                 ) {
                                     if (ownerPhoto != null) {
                                         val context = LocalContext.current
@@ -628,16 +655,15 @@ fun GiftDetailScreen(
                             }
                         }
 
-                        // 5. Privacy Note Banner
-                        Surface(
-                            shape = CardShape,
-                            color = SoftGreen,
+                        // 5. Privacy Note Banner (non-clickable: 2dp border, zero shadow)
+                        UpaharCard(
+                            containerColor = SoftGreen,
+                            contentPadding = PaddingValues(UpaharDimens.CardPadding),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                                 verticalAlignment = Alignment.Top,
-                                modifier = Modifier.padding(UpaharDimens.CardPadding),
                             ) {
                                 Surface(
                                     shape = CircleShape,
@@ -663,15 +689,15 @@ fun GiftDetailScreen(
                         }
 
                         if (actionState.actionError != null) {
-                            Surface(
-                                shape = UpaharShapes.medium,
-                                color = MaterialTheme.colorScheme.errorContainer,
+                            UpaharCard(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                border = BorderStroke(UpaharDimens.BrutalBorderWidth, MaterialTheme.colorScheme.error),
+                                contentPadding = PaddingValues(UpaharDimens.Space16),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(UpaharDimens.ItemSpacing),
                                     verticalAlignment = Alignment.Top,
-                                    modifier = Modifier.padding(UpaharDimens.Space16),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.ErrorOutline,
@@ -792,8 +818,9 @@ private fun DetailInfoPill(
     Surface(
         shape = PillShape,
         color = SurfaceWhite,
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
+        border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -809,14 +836,14 @@ private fun DetailInfoPill(
                 tint = if (accentIcon) {
                     MaterialTheme.colorScheme.primary
                 } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                    Ink
                 },
                 modifier = Modifier.size(16.dp),
             )
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = Ink,
             )
         }
     }
@@ -878,8 +905,11 @@ private fun GiftDetailBottomBar(
 
             !uiState.isOwner && uiState.isOwnerBlocked -> {
                 Surface(
-                    shape = UpaharShapes.medium,
+                    shape = CardShape,
                     color = SurfaceAlt,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
@@ -918,6 +948,9 @@ private fun GiftDetailBottomBar(
                         ),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = UpaharDimens.Space8),
                     )
                     UpaharStatusChip(
                         label = stringResource(userReq.status.labelRes()),
@@ -927,8 +960,11 @@ private fun GiftDetailBottomBar(
                 }
                 if (userReq.status == RequestStatus.SELECTED) {
                     Surface(
-                        shape = UpaharShapes.medium,
+                        shape = CardShape,
                         color = SoftGreen,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 0.dp,
+                        border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
@@ -958,8 +994,11 @@ private fun GiftDetailBottomBar(
 
             else -> {
                 Surface(
-                    shape = UpaharShapes.medium,
+                    shape = CardShape,
                     color = SurfaceAlt,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(UpaharDimens.BrutalBorderWidth, BrutalBorder),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("gift_detail_unavailable_notice"),

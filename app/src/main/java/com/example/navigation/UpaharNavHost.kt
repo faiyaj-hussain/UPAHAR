@@ -14,16 +14,10 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,10 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -87,6 +78,8 @@ import com.example.feature.request.RequestGiftScreen
 import com.example.feature.request.RequestGiftViewModel
 import com.example.feature.safety.BlockedUsersScreen
 import com.example.feature.safety.DeleteAccountScreen
+import com.example.ui.components.UpaharBottomNavBar
+import com.example.ui.components.UpaharBottomNavItem
 import com.example.ui.components.rememberAnimationsEnabled
 import com.example.ui.components.upaharNavEnter
 import com.example.ui.components.upaharNavExit
@@ -94,8 +87,6 @@ import com.example.ui.components.upaharNavPopEnter
 import com.example.ui.components.upaharNavPopExit
 import com.example.ui.components.upaharTabEnter
 import com.example.ui.components.upaharTabExit
-import com.example.ui.theme.InkMuted
-import com.example.ui.theme.SoftGreen
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 
@@ -349,53 +340,26 @@ fun AuthenticatedNavHost(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 10.dp,
-                    tonalElevation = 0.dp,
-                ) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp,
-                    ) {
-                        TopLevelTabs.forEach { tab ->
-                            val selected = currentDestination?.hasRoute(tab.route::class) == true
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    navController.navigate(tab.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
+                UpaharBottomNavBar(
+                    items = TopLevelTabs.map { tab ->
+                        val selected = currentDestination?.hasRoute(tab.route::class) == true
+                        UpaharBottomNavItem(
+                            label = stringResource(tab.labelRes),
+                            icon = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                            selected = selected,
+                            testTag = tab.testTag,
+                            onClick = {
+                                navController.navigate(tab.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
                                     }
-                                },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = null,
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(tab.labelRes),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = SoftGreen,
-                                    unselectedIconColor = InkMuted,
-                                    unselectedTextColor = InkMuted,
-                                ),
-                                modifier = Modifier.testTag(tab.testTag),
-                            )
-                        }
-                    }
-                }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                        )
+                    },
+                )
             }
         },
         modifier = modifier.fillMaxSize(),

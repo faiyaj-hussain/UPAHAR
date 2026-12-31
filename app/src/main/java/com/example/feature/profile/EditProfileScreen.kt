@@ -1,5 +1,6 @@
 package com.example.feature.profile
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +36,6 @@ import com.example.ui.components.UpaharButtonPrimary
 import com.example.ui.components.UpaharCard
 import com.example.ui.components.UpaharTextField
 import com.example.ui.components.UpaharTopBar
-import com.example.ui.theme.CardShape
 import com.example.ui.theme.ErrorContainerLight
 import com.example.ui.theme.UpaharDimens
 
@@ -101,16 +100,19 @@ fun EditProfileScreen(
             ) {
                 if (formState.submissionError != null) {
                     val errorMsg = stringResource(formState.submissionError.toStringRes())
-                    Surface(
-                        shape = CardShape,
-                        color = ErrorContainerLight,
+                    UpaharCard(
+                        containerColor = ErrorContainerLight,
+                        border = BorderStroke(
+                            UpaharDimens.BrutalBorderWidth,
+                            MaterialTheme.colorScheme.error,
+                        ),
+                        contentPadding = PaddingValues(UpaharDimens.Space16),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
                             text = errorMsg,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(UpaharDimens.Space16),
                         )
                     }
                 }
